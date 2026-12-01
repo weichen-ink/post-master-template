@@ -14,12 +14,13 @@
  *   - watermark.autoContrast: 是否按落点亮度自动切换深/浅色（默认 true）
  *   - watermark.color / watermark.colorDark: 浅色/深色文字水印颜色
  *
- * 幂等：通过 scripts/.watermark-ledger.json 记录已处理产物 SHA-1，绝不重复叠加。
+ * 始终读取原图，把水印副本写入 Astro 缓存或预览目录。
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 import { globSync } from 'glob';
 import sharp, { type FormatEnum } from 'sharp';
 import { siteConfig } from '../src/site.config';
@@ -28,15 +29,9 @@ import { fetchPublicResource } from './public-fetch';
 const CONTENT_DIR = 'src/content/posts';
 const DEFAULT_WM_LIGHT = 'src/assets/watermark/wm-light.png';
 const DEFAULT_WM_DARK = 'src/assets/watermark/wm-dark.png';
-const LEDGER = 'scripts/.watermark-ledger.json';
 const LUMA_THRESHOLD = 140;
 
-const FORCE = process.argv.includes('--force');
 const ON_CI = Boolean(process.env.CI || process.env.GITHUB_ACTIONS || process.env.VERCEL);
-
-function sha1(buf: Buffer): string {
-    return crypto.createHash('sha1').update(buf).digest('hex');
-}
 
 function escapeXml(str: string): string {
     return str
@@ -161,18 +156,12 @@ async function measureRegionLuma(
     return sum / pixels;
 }
 
-function loadLedger(): Set<string> {
-    if (!fs.existsSync(LEDGER)) return new Set();
+function readLegacyWatermarkHashes(): Set<string> {
     try {
-        return new Set(JSON.parse(fs.readFileSync(LEDGER, 'utf8')) as string[]);
+        return new Set(JSON.parse(fs.readFileSync('scripts/.watermark-ledger.json', 'utf8')));
     } catch {
         return new Set();
     }
-}
-
-function saveLedger(set: Set<string>): void {
-    fs.mkdirSync(path.dirname(LEDGER), { recursive: true });
-    fs.writeFileSync(LEDGER, JSON.stringify([...set]));
 }
 
 function formatOptions(format?: string): Record<string, unknown> {
@@ -198,12 +187,10 @@ function collectCoverNames(): Set<string> {
     return set;
 }
 
-async function main(): Promise<void> {
+export async function prepareWatermarks(forPreview = false): Promise<Map<string, string>> {
+    const derivatives = new Map<string, string>();
     const wm = siteConfig.watermark;
-    if (!FORCE && (!ON_CI || !wm.enabled)) {
-        console.log('⏭️  跳过图片水印（未启用或非 CI 环境；可用 npm run watermark 手动预览）');
-        return;
-    }
+    if (!forPreview && (!ON_CI || !wm.enabled)) return derivatives;
 
     const wmLabel = (wm.text || `@${siteConfig.title}`).trim();
     const minWidth = wm.minWidth || 1000;
@@ -227,13 +214,13 @@ async function main(): Promise<void> {
     const lightTextBuf = buildTextSvg(wmLabel, wm.color || '#ffffff', opacity, false);
     const darkTextBuf = buildTextSvg(wmLabel, wm.colorDark || '#111827', opacity, true);
 
-    const ledger = loadLedger();
     const coverNames = collectCoverNames();
+    const legacyHashes = readLegacyWatermarkHashes();
 
     const files = globSync(`${CONTENT_DIR}/**/*.{png,jpg,jpeg,webp,PNG,JPG,JPEG,WEBP}`);
     if (files.length === 0) {
         console.log('⏭️  未发现正文图片，跳过水印处理');
-        return;
+        return derivatives;
     }
     console.log(`▶️  扫描 ${files.length} 张图（跳过 ${coverNames.size} 张封面），模式: ${wm.type}，宽 ≥ ${minWidth}px...`);
 
@@ -248,11 +235,11 @@ async function main(): Promise<void> {
         }
         try {
             const orig = fs.readFileSync(file);
-            if (ledger.has(sha1(orig))) {
+            // Old versions baked watermarks into the source. Avoid adding a second layer.
+            if (legacyHashes.size > 0 && legacyHashes.has(createHash('sha1').update(orig).digest('hex'))) {
                 skipped++;
                 continue;
             }
-
             const meta = await sharp(orig).metadata();
             const W = meta.width ?? 0;
             const H = meta.height ?? 0;
@@ -306,9 +293,20 @@ async function main(): Promise<void> {
                 .toFormat((meta.format ?? 'png') as keyof FormatEnum, formatOptions(meta.format))
                 .toBuffer();
 
-            fs.writeFileSync(file, out);
-            ledger.add(sha1(out));
-            saveLedger(ledger);
+            const parsed = path.parse(path.relative(CONTENT_DIR, file));
+            const digest = createHash('sha256').update(out).digest('hex').slice(0, 16);
+            const output = forPreview
+                ? path.resolve('.astro/watermark-preview', parsed.dir, parsed.base)
+                : path.resolve('.astro/watermarks', parsed.dir, `${digest}${parsed.ext}`);
+            fs.mkdirSync(path.dirname(output), { recursive: true });
+            const temporary = `${output}.${randomUUID()}.tmp`;
+            try {
+                fs.writeFileSync(temporary, out, { flag: 'wx' });
+                fs.renameSync(temporary, output);
+            } finally {
+                fs.rmSync(temporary, { force: true });
+            }
+            derivatives.set(path.resolve(file), output);
             marked++;
         } catch (e: unknown) {
             const msg = e instanceof Error ? e.message : String(e);
@@ -317,11 +315,16 @@ async function main(): Promise<void> {
         }
     }
 
-    saveLedger(ledger);
     console.log(`✅ 水印完成 — 加水印 ${marked} / 跳过 ${skipped}` + (failed ? ` / 失败 ${failed}` : ''));
+    return derivatives;
 }
 
-main().catch((e) => {
-    console.error(e);
-    process.exit(1);
-});
+const invokedDirectly = process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
+if (invokedDirectly && process.argv.includes('--force')) {
+    prepareWatermarks(true).then((images) => {
+        if (images.size > 0) console.log('预览图片位于 .astro/watermark-preview/');
+    }).catch((error: unknown) => {
+        console.error(error);
+        process.exitCode = 1;
+    });
+}

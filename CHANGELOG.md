@@ -1,5 +1,14 @@
 # Changelog / 更新记录
 
+## v1.0.5 · 2026-12-02
+
+- **水印保护原图。** CI 和 Vercel 构建时，Astro 使用从原图生成的水印副本。支持 Markdown 和 Obsidian 图片嵌入，关闭水印后恢复使用原图。
+- **本地预览。** `npm run watermark` 将预览图片写入 `.astro/watermark-preview/`，保留文件名和目录结构。旧版水印记录用于识别已加过水印的图片，避免再次叠加。
+
+### English summary
+
+- Build watermarked derivatives while preserving source images. Local previews are saved under `.astro/watermark-preview/`.
+
 ## v1.0.4 · 2026-12-02
 
 - **首页关系图谱。** 首页按规范路径 `/` 查询图谱节点。文章、独立页面和书籍按各自的规范路径查询。节点高亮和点击也使用同一个路径标识，避免标题、文件名和部署子路径影响匹配。

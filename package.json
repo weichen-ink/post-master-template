@@ -1,7 +1,7 @@
 {
   "name": "post-master-template",
   "type": "module",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "面向 Obsidian 写作者的数字花园与个人博客开源站点模板，原生支持双链图谱、书架与 Shortcode 排版，配套 Post Master 插件一键发布。",
   "license": "MIT",
   "scripts": {
@@ -10,7 +10,7 @@
     "prepare-data": "npm run prepare-content-data && npm run prepare-remote-data",
     "prepare-content-data": "node --import tsx scripts/prepare-content-data.ts",
     "prepare-remote-data": "node --import tsx scripts/update-bookmarks.ts && node --import tsx scripts/update-youtube.ts",
-    "prebuild": "npm run prepare-content-data && npm run media && node --import tsx scripts/watermark-images.ts",
+    "prebuild": "npm run prepare-content-data && npm run media",
     "build": "astro build && pagefind --site dist",
     "preview": "astro preview",
     "check": "astro check",

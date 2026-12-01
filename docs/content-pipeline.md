@@ -303,8 +303,8 @@ Markdown 编译配置在 [astro.config.mjs](../astro.config.mjs)。
 
 - 给 `src/content/posts` 下宽 ≥ 1000px 的正文插图自动合成深/浅水墨水印，防止网络爬虫无损洗稿。
 - 自动采样图片亮度决策浅色/深色文字水印，自动跳过封面图与小图标。
-- 幂等记账：通过 `scripts/.watermark-ledger.json` 记录图片哈希，避免重复叠加。
-- CI / 生产环境自动执行；本地默认跳过，可用 `npm run watermark` 显式执行。
+- 每次从原图合成。Astro 使用 `.astro/watermarks/` 下的带水印副本。
+- 在 CI 或 Vercel 上构建时按站点配置生成水印。本地用 `npm run watermark` 将预览图输出到 `.astro/watermark-preview/`。
 
 ## 7. 样式系统
 
@@ -326,7 +326,7 @@ Markdown 编译配置在 [astro.config.mjs](../astro.config.mjs)。
 - remark / rehype 职责分层清楚
 - graph 已完成扫描层收口，并在统一准备链中单次扫描生成
 - 样式系统有明确 token / layout / prose 分层，各页面模块完全解耦
-- 完整的预构建闭环：`prepare-content-data` -> `youtube` -> `media` -> `watermark-images`，部署高可用且不依赖外部脆弱依赖
+- 构建前运行 `prepare-content-data` 和 `media`，Astro 构建时按配置生成水印副本
 - 图谱客户端渲染引擎重构为 `src/components/graph/`，实现多状态分层绘制、字号零跳动体系与全站/局部统一的物理动力学自适应算法
 
 ### 仍然值得改进的地方

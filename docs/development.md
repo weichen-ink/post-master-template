@@ -237,7 +237,7 @@ Markdown 渲染的详细流程见 [内容管线说明](./content-pipeline.md)。
 默认行为：
 
 - `predev` -> `prepare-content-data`
-- `prebuild` -> `prepare-content-data && youtube && watermark-images`
+- `prebuild` 运行 `prepare-content-data && media`，Astro 在生产构建时准备水印副本。
 
 这样做的原因是：
 
@@ -254,8 +254,8 @@ Markdown 渲染的详细流程见 [内容管线说明](./content-pipeline.md)。
 - **跳过封面图**：封面在卡片/OG 会被裁剪，角标水印会被裁得不一致，故从文章 frontmatter 的 `cover` 字段收集封面文件名并跳过（正文图照常加）
 
 - 部署环境（`VERCEL`/`CI`）自动执行；**本地默认自动跳过**，避免污染工作区、不影响同步脚本的内容比对（仓库源图保持干净）
-- 本地预览：`npm run watermark`（带 `--force`），看完用 `git checkout src/content/posts` 还原
-- 幂等：以水印产物哈希记账（`scripts/.watermark-ledger.json`，已 gitignore），重复运行不叠加
+- `npm run watermark` 将预览图片写入 `.astro/watermark-preview/`，保留原文件名及子目录。
+- Astro 生产构建使用 `.astro/watermarks/` 下的带水印副本。每次从 `src/content/posts` 下的原图合成，原图保持原样。
 - 水印素材：[src/assets/watermark/](../src/assets/watermark/) 的两张 PNG 在本机（有中文字体）预渲染并提交，构建期只做合成，**不依赖构建环境的中文字体**
 
 ### 当前输出

@@ -32,7 +32,7 @@
     "github-slugger": "^2.0.0",
     "image-size": "^2.1.0",
     "markdown-it": "^15.0.3",
-    "mermaid": "^12.3.0",
+    "mermaid": "^12.4.0",
     "photoswipe": "^5.4.4",
     "rehype-external-links": "^3.0.0",
     "rehype-raw": "^7.0.0",

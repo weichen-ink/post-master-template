@@ -12,8 +12,7 @@ import fs from 'fs';
 import path from 'path';
 import { globSync } from 'glob';
 import crypto from 'crypto';
-import dns from 'node:dns/promises';
-import net from 'node:net';
+import { fetchPublicResource, isSafePublicHttpUrl } from './public-fetch';
 import { compressImage, getImageInfo, formatSize } from '../src/utils/image-compressor';
 
 interface BookmarkMetadata {
@@ -46,117 +45,6 @@ const CACHE_TTL = 30 * 24 * 60 * 60 * 1000; // 30 天
 
 // 追踪抓取失败的 URL
 const failedUrls: FailedUrl[] = [];
-
-/** 判断 IP 字面量是否属于私网 / 回环 / 链路本地 / 保留地址（含 IPv4 映射的 IPv6）。 */
-function isPrivateIp(ip: string): boolean {
-    const lower = ip.toLowerCase();
-    const mapped = lower.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (mapped) return isPrivateIp(mapped[1]);
-    if (net.isIPv4(lower)) {
-        const [a, b] = lower.split('.').map(Number);
-        return (
-            a === 0 || a === 10 || a === 127 ||
-            (a === 100 && b >= 64 && b <= 127) ||
-            (a === 169 && b === 254) ||
-            (a === 172 && b >= 16 && b <= 31) ||
-            (a === 192 && b === 168) ||
-            (a === 192 && b === 0) ||
-            (a === 198 && (b === 18 || b === 19)) ||
-            a >= 224
-        );
-    }
-    if (net.isIPv6(lower)) {
-        return (
-            lower === '::' || lower === '::1' ||
-            /^f[cd][0-9a-f]{2}:/.test(lower) ||
-            /^fe[89ab][0-9a-f]:/.test(lower)
-        );
-    }
-    return false;
-}
-
-/** 同步的字符串级检查：协议与主机名（DNS 解析后的 IP 校验见 safeFetch）。 */
-function isSafePublicHttpUrl(rawUrl: string): boolean {
-    try {
-        const parsed = new URL(rawUrl);
-        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return false;
-        if (parsed.username || parsed.password) return false;
-        const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
-        if (!host) return false;
-        if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local') || host.endsWith('.internal')) {
-            return false;
-        }
-        // WHATWG URL 已把十进制/十六进制 IPv4 规范化为点分格式，这里统一按 IP 判断
-        if (net.isIP(host) && isPrivateIp(host)) return false;
-        return true;
-    } catch {
-        return false;
-    }
-}
-
-const MAX_REDIRECTS = 5;
-const MAX_BODY_BYTES = 10 * 1024 * 1024;
-
-async function assertPublicHost(url: URL): Promise<void> {
-    const host = url.hostname.replace(/^\[|\]$/g, '');
-    if (net.isIP(host)) {
-        if (isPrivateIp(host)) throw new Error(`blocked private address: ${host}`);
-        return;
-    }
-    const records = await dns.lookup(host, { all: true });
-    if (records.length === 0 || records.some((r) => isPrivateIp(r.address))) {
-        throw new Error(`blocked host resolving to private address: ${host}`);
-    }
-}
-
-/**
- * SSRF 安全的 fetch：逐跳校验重定向目标，解析 DNS 后拒绝私网地址，并限制响应体大小。
- * 返回的 Response 已完整读入内存，调用方可照常使用 text()/arrayBuffer()。
- * 注：校验与实际连接之间仍存在极小的 DNS rebinding 窗口；在构建环境中这是可接受的残余风险。
- */
-async function safeFetch(rawUrl: string, init: RequestInit = {}): Promise<Response> {
-    let current = rawUrl;
-    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-        if (!isSafePublicHttpUrl(current)) throw new Error(`blocked unsafe URL: ${current}`);
-        await assertPublicHost(new URL(current));
-
-        const response = await fetch(current, { ...init, redirect: 'manual' });
-
-        if (response.status >= 300 && response.status < 400 && response.headers.has('location')) {
-            current = new URL(response.headers.get('location')!, current).href;
-            await response.body?.cancel();
-            continue;
-        }
-
-        const declared = parseInt(response.headers.get('content-length') || '0', 10);
-        if (declared > MAX_BODY_BYTES) {
-            await response.body?.cancel();
-            throw new Error(`response too large: ${declared} bytes`);
-        }
-
-        const chunks: Uint8Array[] = [];
-        let total = 0;
-        if (response.body) {
-            const reader = response.body.getReader();
-            for (;;) {
-                const { done, value } = await reader.read();
-                if (done) break;
-                total += value.byteLength;
-                if (total > MAX_BODY_BYTES) {
-                    await reader.cancel();
-                    throw new Error(`response exceeded ${MAX_BODY_BYTES} bytes`);
-                }
-                chunks.push(value);
-            }
-        }
-        return new Response(Buffer.concat(chunks), {
-            status: response.status,
-            statusText: response.statusText,
-            headers: response.headers,
-        });
-    }
-    throw new Error(`too many redirects: ${rawUrl}`);
-}
 
 function stripFencedCodeBlocks(markdown: string): string {
     return markdown.replace(/^(`{3,}|~{3,})[\s\S]*?^\1[ \t]*$/gm, '');
@@ -297,17 +185,13 @@ async function downloadFavicon(faviconUrl: string, pageUrl: string): Promise<str
         }
 
         // 标准 HTTP 下载
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 10000);
-
-        const response = await safeFetch(faviconUrl, {
-            signal: controller.signal,
+        const response = await fetchPublicResource(faviconUrl, {
+            timeoutMs: 10_000,
+            maxBytes: 500 * 1024,
             headers: {
                 'User-Agent': 'Mozilla/5.0 (compatible; BookmarkBot/1.0)',
             },
         });
-
-        clearTimeout(timeout);
 
         if (!response.ok) {
             console.warn(`     ⚠️ Favicon 下载失败 (HTTP ${response.status})`);
@@ -370,17 +254,13 @@ async function downloadImage(imageUrl: string): Promise<string | null> {
             return `/images/bookmarks/${filename}`;
         }
 
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 15000);
-
-        const response = await safeFetch(imageUrl, {
-            signal: controller.signal,
+        const response = await fetchPublicResource(imageUrl, {
+            timeoutMs: 15_000,
+            maxBytes: 10 * 1024 * 1024,
             headers: {
                 'User-Agent': 'Mozilla/5.0 (compatible; BookmarkBot/1.0)',
             },
         });
-
-        clearTimeout(timeout);
 
         if (!response.ok) {
             console.warn(`     ⚠️ 图片下载失败 (HTTP ${response.status})`);
@@ -415,18 +295,14 @@ async function fetchMetadata(url: string): Promise<BookmarkMetadata | null> {
         return null;
     }
     try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 10000);
-
-        const response = await safeFetch(url, {
-            signal: controller.signal,
+        const response = await fetchPublicResource(url, {
+            timeoutMs: 10_000,
+            maxBytes: 2 * 1024 * 1024,
             headers: {
                 'User-Agent': 'Mozilla/5.0 (compatible; BookmarkBot/1.0)',
                 'Accept': 'text/html',
             },
         });
-
-        clearTimeout(timeout);
 
         if (!response.ok) {
             failedUrls.push({ url, reason: `HTTP ${response.status}` });

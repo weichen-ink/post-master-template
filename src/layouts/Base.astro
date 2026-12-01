@@ -7,6 +7,9 @@ import "/src/styles/prose.css";
 // FOUC 修复：确保样式加载后页面才可见
 import { siteConfig } from "../site.config";
 import { resolveAsset } from "../utils/assets";
+import { getImage } from "astro:assets";
+import { isImageMetadata } from "../utils/image";
+import { emojiFaviconHref, faviconMimeType, isEmojiFavicon } from "../utils/favicon";
 import BackToTop from "../components/BackToTop.astro";
 import CopyCodeButton from "../components/CopyCodeButton.astro";
 import Search from "../components/Search.astro";
@@ -54,6 +57,30 @@ const statsServer =
   _comments?.enabled && _comments.provider === "artalk" ? _comments.server : "";
 const statsSite =
   _comments?.enabled && _comments.provider === "artalk" ? _comments.site : "";
+
+// favicon：emoji / 图片 / 默认 public/favicon.svg
+let faviconHref = sitePath("/favicon.svg");
+let faviconType: string | undefined = "image/svg+xml";
+const faviconSetting = siteConfig.branding.favicon;
+if (isEmojiFavicon(faviconSetting)) {
+  faviconHref = emojiFaviconHref(faviconSetting);
+  faviconType = "image/svg+xml";
+} else if (faviconSetting) {
+  const asset = resolveAsset(faviconSetting);
+  if (isImageMetadata(asset)) {
+    if (asset.format === "svg") {
+      faviconHref = asset.src;
+      faviconType = "image/svg+xml";
+    } else {
+      const icon = await getImage({ src: asset, width: 128, height: 128, format: "png" });
+      faviconHref = icon.src;
+      faviconType = "image/png";
+    }
+  } else if (typeof asset === "string" && asset) {
+    faviconHref = /^https?:\/\//i.test(asset) ? asset : sitePath(asset);
+    faviconType = faviconMimeType(asset);
+  }
+}
 ---
 
 <!doctype html>
@@ -70,7 +97,7 @@ const statsSite =
         <meta name="artalk-site" content={statsSite} />
       </>
     )}
-    <link rel="icon" type="image/svg+xml" href={sitePath("/favicon.svg")} />
+    <link rel="icon" type={faviconType} href={faviconHref} />
 
     <!-- LCP 关键图片预加载 -->
     {

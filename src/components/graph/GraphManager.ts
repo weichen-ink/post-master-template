@@ -65,28 +65,13 @@ export class GraphManager {
     });
   }
 
-  private resolveNodeId(centerSlugOrPath: string): string {
-    if (!this.rawData || !centerSlugOrPath) return centerSlugOrPath;
-    const direct = this.rawData.nodes.find(
-      n => n.id === centerSlugOrPath || n.path === centerSlugOrPath
-    );
-    if (direct) return direct.id;
-    const bySuffix = this.rawData.nodes.find(
-      n => n.path === `/posts/${centerSlugOrPath}` || n.path === `/${centerSlugOrPath}` || n.path === `/books/${centerSlugOrPath}`
-    );
-    if (bySuffix) return bySuffix.id;
-    const byName = this.rawData.nodes.find(n => n.name === centerSlugOrPath);
-    return byName ? byName.id : centerSlugOrPath;
-  }
-
   /**
    * Filters the global graph data to only include neighbors of a certain node.
    */
-  getLocalData(centerSlug: string): GraphData {
+  getLocalData(centerPath: string): GraphData {
     if (!this.rawData) return { nodes: [], links: [] };
-    const resolvedId = this.resolveNodeId(centerSlug);
-    const neighborSet = this.adjacencyList.get(resolvedId) || new Set();
-    const localNodes = this.rawData.nodes.filter(n => n.id === resolvedId || neighborSet.has(n.id));
+    const neighborSet = this.adjacencyList.get(centerPath) || new Set();
+    const localNodes = this.rawData.nodes.filter(n => n.id === centerPath || neighborSet.has(n.id));
     const localNodeIds = new Set(localNodes.map(n => n.id));
     const localLinks = this.rawData.links.filter((l: any) => {
       const s = typeof l.source === 'object' ? l.source.id : l.source;
@@ -124,7 +109,7 @@ export class GraphManager {
   createInstance(
     container: HTMLElement, 
     mode: GraphMode, 
-    currentSlug: string, 
+    currentPath: string,
     theme: GraphTheme,
     onNodeClick: (node: GraphNode) => void
   ): ForceGraphInstance | null {
@@ -132,7 +117,7 @@ export class GraphManager {
 
     const isMini = mode === 'mini';
     const isLocal = mode === 'local' || isMini;
-    const data = isLocal ? this.getLocalData(currentSlug) : this.getGlobalData();
+    const data = isLocal ? this.getLocalData(currentPath) : this.getGlobalData();
     const clonedData = this.cloneData(data);
     const nodeCount = clonedData.nodes.length;
 
@@ -189,9 +174,8 @@ export class GraphManager {
     // Natural diagonal & horizontal initial spread:
     // Tailored to widescreen canvas aspect ratio (prevents vertical clumping).
     if (isLocal && clonedData.nodes.length > 0) {
-      const resolvedId = this.resolveNodeId(currentSlug);
-      const centerNode = clonedData.nodes.find(n => n.id === resolvedId);
-      const neighborNodes = clonedData.nodes.filter(n => n.id !== resolvedId);
+      const centerNode = clonedData.nodes.find(n => n.id === currentPath);
+      const neighborNodes = clonedData.nodes.filter(n => n.id !== currentPath);
 
       if (centerNode) {
         centerNode.x = 0;
@@ -257,16 +241,16 @@ export class GraphManager {
       .nodeVal(() => 1)
       .onRenderFramePost((ctx: CanvasRenderingContext2D, globalScale: number) => {
         if (this.currentTheme) {
-          GraphRenderer.renderLabels(ctx, globalScale, this.currentTheme, state, clonedData, isMini, currentSlug, mode);
+          GraphRenderer.renderLabels(ctx, globalScale, this.currentTheme, state, clonedData, isMini, currentPath, mode);
         }
       })
       .nodeCanvasObject((node: GraphNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
         if (this.currentTheme) {
-          GraphRenderer.renderNode(node, ctx, this.currentTheme, state, currentSlug, globalScale);
+          GraphRenderer.renderNode(node, ctx, this.currentTheme, state, currentPath, globalScale);
         }
       })
       .nodePointerAreaPaint((node: GraphNode, color: string, ctx: CanvasRenderingContext2D, globalScale: number) => {
-        GraphRenderer.paintPointerArea(node, color, ctx, globalScale, node.id === currentSlug, isMini);
+        GraphRenderer.paintPointerArea(node, color, ctx, globalScale, node.id === currentPath, isMini);
       })
       .linkColor((link: any) => this.currentTheme ? GraphRenderer.getLinkColor(link, this.currentTheme, state) : '#ccc')
       .linkWidth((link: any) => GraphRenderer.getLinkWidth(link, state, isMini))
@@ -308,8 +292,8 @@ export class GraphManager {
       graph.d3Force('y', null);
     } else if (isLocal && this.d3Forces && this.d3Forces.forceX && this.d3Forces.forceY) {
       graph.d3Force('center', null);
-      graph.d3Force('x', this.d3Forces.forceX(0).strength((node: any) => node.id === currentSlug ? 0.14 : 0.02));
-      graph.d3Force('y', this.d3Forces.forceY(0).strength((node: any) => node.id === currentSlug ? 0.14 : 0.02));
+      graph.d3Force('x', this.d3Forces.forceX(0).strength((node: any) => node.id === currentPath ? 0.14 : 0.02));
+      graph.d3Force('y', this.d3Forces.forceY(0).strength((node: any) => node.id === currentPath ? 0.14 : 0.02));
     } else {
       graph.d3Force('center', null);
       graph.d3Force('x', null);
@@ -353,7 +337,7 @@ export class GraphManager {
         // Soft anisotropic barrier matching card boundaries
         for (let i = 0; i < simNodes.length; i++) {
           const n = simNodes[i];
-          if (n.id === currentSlug) continue;
+          if (n.id === currentPath) continue;
           const ny = n.y || 0;
           const nx = n.x || 0;
           if (Math.abs(ny) > safeY) {
@@ -368,7 +352,7 @@ export class GraphManager {
       } else {
         for (let i = 0; i < simNodes.length; i++) {
           const n = simNodes[i];
-          if (n.id === currentSlug) continue;
+          if (n.id === currentPath) continue;
           const dist = Math.sqrt((n.x || 0) ** 2 + (n.y || 0) ** 2);
           if (dist > comfortRadius) {
             // Stronger elastic pull: rapidly pulls back nodes that wander outside comfort zone

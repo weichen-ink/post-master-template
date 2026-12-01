@@ -1,13 +1,13 @@
 ---
 import { ui } from "../i18n";
 interface Props {
-  currentSlug: string;
+  currentPath: string;
 }
 
-const { currentSlug } = Astro.props;
+const { currentPath } = Astro.props;
 ---
 
-<graph-sidebar-widget data-slug={currentSlug}>
+<graph-sidebar-widget data-path={currentPath}>
   <div class="aside-panel graph-widget-root">
     <h2 class="aside-panel__title graph-widget-title">🌱 {ui("关系图谱", "Graph view")}</h2>
     
@@ -59,7 +59,7 @@ const { currentSlug } = Astro.props;
     private modalGraph: ForceGraphInstance | null = null;
     private intersectionObserver: IntersectionObserver | null = null;
     private themeObserver: MutationObserver | null = null;
-    private currentSlug: string = '';
+    private currentPath: string = '';
     private theme: GraphTheme | null = null;
     private manager = GraphManager.getInstance();
 
@@ -70,7 +70,7 @@ const { currentSlug } = Astro.props;
     private isInitializing = false;
 
     connectedCallback() {
-      this.currentSlug = this.dataset.slug || '';
+      this.currentPath = this.dataset.path || '';
       this.updateTheme();
       
       // Observe theme changes
@@ -189,7 +189,7 @@ const { currentSlug } = Astro.props;
         // Wait for next animation frame so dialog layout and dimensions are fully established
         requestAnimationFrame(() => {
           if (!modal?.open) return;
-          this.modalGraph = this.manager.createInstance(container, mode, this.currentSlug, this.theme!, (node) => {
+          this.modalGraph = this.manager.createInstance(container, mode, this.currentPath, this.theme!, (node) => {
              window.location.href = siteHref(node.path);
           });
         });
@@ -217,8 +217,8 @@ const { currentSlug } = Astro.props;
       if (!container) return;
       container.innerHTML = '';
 
-      this.miniGraph = this.manager.createInstance(container, 'mini', this.currentSlug, this.theme!, (node) => {
-          if (node.id !== this.currentSlug) window.location.href = siteHref(node.path);
+      this.miniGraph = this.manager.createInstance(container, 'mini', this.currentPath, this.theme!, (node) => {
+          if (node.id !== this.currentPath) window.location.href = siteHref(node.path);
       });
     }
   }

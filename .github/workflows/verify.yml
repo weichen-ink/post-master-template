@@ -29,6 +29,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - run: node scripts/check-release.mjs
       - run: npm ci
       - run: npm run check
       - run: npm test

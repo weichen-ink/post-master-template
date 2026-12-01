@@ -23,6 +23,7 @@ import crypto from 'node:crypto';
 import { globSync } from 'glob';
 import sharp, { type FormatEnum } from 'sharp';
 import { siteConfig } from '../src/site.config';
+import { fetchPublicResource } from './public-fetch';
 
 const CONTENT_DIR = 'src/content/posts';
 const DEFAULT_WM_LIGHT = 'src/assets/watermark/wm-light.png';
@@ -81,7 +82,7 @@ async function loadImageSource(src: string): Promise<Buffer | null> {
     if (!trimmed) return null;
     if (/^https?:\/\//i.test(trimmed)) {
         try {
-            const res = await fetch(trimmed);
+            const res = await fetchPublicResource(trimmed);
             if (!res.ok) return null;
             return Buffer.from(await res.arrayBuffer());
         } catch {
@@ -89,12 +90,13 @@ async function loadImageSource(src: string): Promise<Buffer | null> {
         }
     }
     const cleanRel = trimmed.replace(/^\/+/, '');
-    const candidates = [cleanRel, path.join('public', cleanRel)];
-    for (const candidate of candidates) {
-        const resolved = path.resolve(candidate);
-        if (!resolved.startsWith(path.resolve('.'))) continue;
-        if (fs.existsSync(resolved) && fs.statSync(resolved).isFile()) {
-            return fs.readFileSync(resolved);
+    const root = fs.realpathSync('.');
+    for (const candidate of [cleanRel, path.join('public', cleanRel)]) {
+        const resolved = path.resolve(root, candidate);
+        if (!resolved.startsWith(root + path.sep) || !fs.existsSync(resolved)) continue;
+        const real = fs.realpathSync(resolved);
+        if (real.startsWith(root + path.sep) && fs.statSync(real).isFile()) {
+            return fs.readFileSync(real);
         }
     }
     return null;

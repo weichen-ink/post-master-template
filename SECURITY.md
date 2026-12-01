@@ -21,7 +21,7 @@ Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; 
 
 ## 构建期网络抓取 · Build-time fetching
 
-`scripts/update-bookmarks.ts` 会抓取笔记中书签的 URL。已内置：仅 http(s)、拒绝私网/回环/链路本地地址（含 DNS 解析后校验）、逐跳校验重定向（最多 5 跳）、10 MB 响应体上限。
+书签和远程水印图片共用下载器。下载器逐跳检查 HTTP(S) URL，只连接已校验的公网地址，并限制重定向次数、总耗时和响应大小。
 
 ## VPS 部署 · VPS deploy
 

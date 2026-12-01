@@ -135,7 +135,7 @@ export class GraphRenderer {
     ctx: CanvasRenderingContext2D, 
     theme: GraphTheme, 
     state: GraphState, 
-    currentSlug: string,
+    currentPath: string,
     globalScale: number = 1
   ) {
     const isHovered = node.id === state.hoveredNode;
@@ -144,7 +144,7 @@ export class GraphRenderer {
       (typeof state.hoveredLink.target === 'object' ? state.hoveredLink.target.id : state.hoveredLink.target) === node.id
     ) : false;
     const isNeighbor = state.hoveredNode ? state.neighbors.has(node.id) : false;
-    const isCurrentPage = node.id === currentSlug;
+    const isCurrentPage = node.id === currentPath;
     
     const isDirectHighlight = isHovered || isLinkEndpoint;
     const isRelated = isDirectHighlight || isNeighbor;
@@ -206,7 +206,7 @@ export class GraphRenderer {
     state: GraphState, 
     graphData: GraphData, 
     isMini: boolean,
-    currentSlug: string,
+    currentPath: string,
     mode?: GraphMode
   ) {
     const scale = Math.max(globalScale, 0.2);
@@ -229,7 +229,7 @@ export class GraphRenderer {
         (typeof state.hoveredLink.target === 'object' ? state.hoveredLink.target.id : state.hoveredLink.target) === node.id
       ) : false;
       const isNeighbor = state.hoveredNode ? state.neighbors.has(node.id) : false;
-      const isCurrentPage = node.id === currentSlug;
+      const isCurrentPage = node.id === currentPath;
 
       let shouldShow = false;
       if (isLocalGraph) {
@@ -258,7 +258,7 @@ export class GraphRenderer {
     ctx.shadowBlur = 4;
 
     for (const node of backgroundNodes) {
-      const isCurrentPage = node.id === currentSlug;
+      const isCurrentPage = node.id === currentPath;
       const { labelX, labelY, align } = GraphRenderer.getLabelLayout(node, globalScale, isCurrentPage, isMini);
       ctx.textAlign = align;
       ctx.fillText(node.name, labelX, labelY);
@@ -268,7 +268,7 @@ export class GraphRenderer {
     // Layer 2: Context nodes (neighbors, link endpoints, and current page)
     ctx.save();
     for (const node of contextNodes) {
-      const isCurrentPage = node.id === currentSlug;
+      const isCurrentPage = node.id === currentPath;
       const isLinkEndpoint = state.hoveredLink ? (
         (typeof state.hoveredLink.source === 'object' ? state.hoveredLink.source.id : state.hoveredLink.source) === node.id ||
         (typeof state.hoveredLink.target === 'object' ? state.hoveredLink.target.id : state.hoveredLink.target) === node.id
@@ -307,7 +307,7 @@ export class GraphRenderer {
     // Layer 3: Hovered node (rendered last, always on top)
     if (hoveredNodeObj) {
       const node: GraphNode = hoveredNodeObj;
-      const isCurrentPage = node.id === currentSlug;
+      const isCurrentPage = node.id === currentPath;
       const scale = Math.max(globalScale, 0.2);
       const { fontSize, r, labelX, labelY, align } = GraphRenderer.getLabelLayout(node, scale, isCurrentPage, isMini);
 

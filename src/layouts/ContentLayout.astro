@@ -46,6 +46,7 @@ interface Props {
     showTitle?: boolean;
     showNav?: boolean;
     showGraph?: boolean;
+    graphPath?: string;
     showComments?: boolean;
     showToc?: boolean;
     showMeta?: boolean;
@@ -55,6 +56,7 @@ const {
     content,
     contentType = "post",
     headings,
+    graphPath,
     Content,
     pageTitle,
     showTitle = content.data.showTitle ?? true,
@@ -124,14 +126,6 @@ const postStatsPath =
         : contentType === "book"
           ? `/books/${entrySlug}`
           : normalizePathname(Astro.url.pathname);
-const currentGraphKey = (() => {
-    const base = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "");
-    let p = normalizePathname(Astro.url.pathname);
-    if (base && base !== "/" && (p === base || p.startsWith(`${base}/`))) {
-        p = p.slice(base.length) || "/";
-    }
-    return p === "/" ? "/" : entrySlug;
-})();
 
 async function resolvePreloadCandidate(
     src: string,
@@ -328,7 +322,7 @@ if (isArticleLike) {
                 {
                     showGraph && (
                         <section class="content-wrap article-graph-section">
-                            <GraphSidebarWidget currentSlug={currentGraphKey} />
+                            <GraphSidebarWidget currentPath={graphPath ?? buildContentUrl(content.collection, entrySlug)} />
                         </section>
                     )
                 }

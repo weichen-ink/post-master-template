@@ -1,0 +1,174 @@
+@layer components {
+    blockquote[data-callout] {
+        --callout-accent: var(--color-accent);
+        --callout-bg: rgba(var(--color-accent-rgb), 0.035);
+        margin: var(--space-6) 0;
+        padding: 0.85rem 1.1rem 0.85rem 1.25rem; /* 留出左边距配合单边指示线 */
+        border-left: 3px solid var(--callout-accent); /* 仅左侧高亮指示线 */
+        border-top: none;
+        border-right: none;
+        border-bottom: none;
+        border-radius: 0 var(--radius-sm) var(--radius-sm) 0; /* 仅右侧圆角 */
+        background: var(--callout-bg);
+        box-shadow: none;
+        font-style: normal;
+        color: var(--color-text);
+        overflow: hidden;
+    }
+
+    blockquote[data-callout] .callout-title {
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0;
+        margin: 0 0 0.45rem;
+        border: none;
+        background: transparent;
+        font-size: 0.78rem;
+        font-weight: 600;
+        line-height: 1.35;
+        color: var(--callout-accent);
+        user-select: none;
+    }
+
+    .callout-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 0.95rem;
+        height: 0.95rem;
+        font-size: 0.86rem;
+        opacity: 0.85;
+        flex: none;
+    }
+
+    .callout-title-text {
+        color: inherit;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+    }
+
+    blockquote[data-callout] > :not(.callout-title) {
+        padding-left: 0;
+        padding-right: 0;
+        background: transparent;
+    }
+
+    blockquote[data-callout] > .callout-title + * {
+        margin-top: 0;
+    }
+
+    blockquote[data-callout] > :last-child {
+        padding-bottom: 0;
+        margin-bottom: 0;
+    }
+
+    blockquote[data-callout] p {
+        margin: 0;
+        line-height: 1.75;
+        color: var(--color-text-secondary);
+        font-size: 0.9rem;
+    }
+
+    blockquote[data-callout] p + p {
+        margin-top: 0.7rem;
+    }
+
+    blockquote[data-callout] ul:not(.callout-title),
+    blockquote[data-callout] ol:not(.callout-title) {
+        margin: 0.55rem 0;
+        padding-left: 1.3rem;
+        color: var(--color-text-secondary);
+        font-size: 0.9rem;
+    }
+
+    blockquote[data-callout] li {
+        margin-bottom: 0.25rem;
+    }
+
+    blockquote[data-callout] ul li::before {
+        color: var(--callout-accent);
+    }
+
+    blockquote[data-callout] ol li::marker {
+        color: var(--color-text-muted);
+        font-weight: 600;
+    }
+
+    blockquote[data-callout] code {
+        background: var(--prose-inline-code-bg);
+        border: 1px solid var(--prose-inline-code-border);
+        border-radius: var(--radius-sm);
+        padding: 0.12em 0.35em;
+        color: var(--prose-inline-code-color);
+    }
+
+    /* 各类型 Callout 的淡色及强调色定义 */
+    blockquote[data-callout="quote"],
+    blockquote[data-callout="cite"] {
+        --callout-accent: var(--callout-default-accent);
+        --callout-bg: var(--callout-default-bg);
+    }
+
+    blockquote[data-callout="quote"] > :not(.callout-title),
+    blockquote[data-callout="cite"] > :not(.callout-title) {
+        font-style: italic;
+        font-family: var(--font-serif);
+    }
+
+    blockquote[data-callout="note"],
+    blockquote[data-callout="info"],
+    blockquote[data-callout="abstract"],
+    blockquote[data-callout="summary"],
+    blockquote[data-callout="tldr"] {
+        --callout-accent: var(--callout-info-accent);
+        --callout-bg: var(--callout-info-bg);
+    }
+
+    blockquote[data-callout="tip"],
+    blockquote[data-callout="hint"],
+    blockquote[data-callout="important"] {
+        --callout-accent: var(--callout-warning-accent);
+        --callout-bg: var(--callout-warning-bg);
+    }
+
+    blockquote[data-callout="success"],
+    blockquote[data-callout="check"],
+    blockquote[data-callout="done"] {
+        --callout-accent: var(--callout-success-accent);
+        --callout-bg: var(--callout-success-bg);
+    }
+
+    blockquote[data-callout="question"],
+    blockquote[data-callout="help"],
+    blockquote[data-callout="faq"] {
+        --callout-accent: var(--callout-info-accent);
+        --callout-bg: var(--callout-info-bg);
+    }
+
+    blockquote[data-callout="warning"],
+    blockquote[data-callout="caution"],
+    blockquote[data-callout="attention"] {
+        --callout-accent: var(--callout-warning-accent);
+        --callout-bg: var(--callout-warning-bg);
+    }
+
+    blockquote[data-callout="failure"],
+    blockquote[data-callout="fail"],
+    blockquote[data-callout="missing"],
+    blockquote[data-callout="danger"],
+    blockquote[data-callout="error"] {
+        --callout-accent: var(--callout-danger-accent);
+        --callout-bg: var(--callout-danger-bg);
+    }
+
+    blockquote[data-callout="bug"] {
+        --callout-accent: var(--callout-danger-accent);
+        --callout-bg: var(--callout-danger-bg);
+    }
+
+    blockquote[data-callout="example"] {
+        --callout-accent: var(--callout-default-accent);
+        --callout-bg: var(--callout-default-bg);
+    }
+}

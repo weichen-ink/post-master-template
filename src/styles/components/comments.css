@@ -1,0 +1,159 @@
+@layer components {
+  .comments {
+    max-width: 100%;
+    margin: 0 auto;
+    padding-top: 0;
+  }
+
+  .comments-header {
+    margin-bottom: 1rem;
+  }
+
+  .artalk-wrapper {
+    min-height: 150px;
+  }
+
+  .artalk-status {
+    display: flex;
+    flex-direction: row !important;
+    align-items: center;
+    gap: var(--comments-status-gap);
+    padding: var(--comments-status-padding-y) var(--comments-status-padding-x) !important;
+    margin-bottom: 0;
+    border-radius: var(--module-card-radius);
+    background: transparent !important;
+  }
+
+  .artalk-status.is-hidden {
+    display: none !important;
+  }
+
+  .status-icon {
+    font-size: var(--comments-status-icon-size);
+    flex-shrink: 0;
+    width: calc(var(--comments-status-icon-size) + 0.5rem);
+    height: calc(var(--comments-status-icon-size) + 0.5rem);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  #artalk-loading .status-icon {
+    animation: artalk-status-pulse 2s ease-in-out infinite;
+  }
+
+  .status-text {
+    flex: 1;
+  }
+
+  .status-title {
+    font-size: var(--comments-status-title-size);
+    font-weight: 600;
+    color: var(--color-text);
+    margin: 0 0 0.35rem;
+  }
+
+  .status-desc {
+    font-size: var(--comments-status-desc-size);
+    line-height: 1.6;
+    margin: 0;
+    color: var(--color-text-muted);
+  }
+
+  .status-desc strong {
+    color: var(--color-accent);
+  }
+
+  .atk-main-editor > .atk-footer .atk-copyright,
+  .atk-list-footer .atk-copyright,
+  .atk-copyright,
+  .atk-powered-by {
+    display: none !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    pointer-events: none !important;
+  }
+
+  .atk-comment .atk-actions {
+    display: flex !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+
+  .artalk-container {
+    min-height: 250px;
+    position: relative;
+  }
+
+  .artalk-root.is-hidden {
+    visibility: hidden;
+    height: 0;
+    overflow: hidden;
+  }
+
+  .artalk-skeleton {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    animation: artalk-skeleton-pulse 1.5s infinite ease-in-out;
+  }
+
+  .artalk-skeleton.is-hidden {
+    display: none;
+  }
+
+  .skeleton-header,
+  .skeleton-comment {
+    height: 20px;
+    background-color: var(--we-c-border);
+    border-radius: var(--radius-sm);
+    width: 30%;
+  }
+
+  .skeleton-input {
+    height: 80px;
+    background-color: var(--we-c-bg-alt);
+    border-radius: var(--radius-lg);
+    width: 100%;
+    margin-bottom: 20px;
+  }
+
+  .skeleton-comment {
+    width: 100%;
+    height: 60px;
+    opacity: 0.6;
+  }
+
+  @keyframes artalk-status-pulse {
+    0%,
+    100% {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    50% {
+      opacity: 0.6;
+      transform: scale(1.1);
+    }
+  }
+
+  @keyframes artalk-skeleton-pulse {
+    0% {
+      opacity: 0.5;
+    }
+
+    50% {
+      opacity: 0.8;
+    }
+
+    100% {
+      opacity: 0.5;
+    }
+  }
+}

@@ -1,0 +1,213 @@
+---
+/**
+ * Comments 组件
+ * 基于 Artalk 的评论系统，支持暗色模式自动切换，支持 View Transitions
+ * 包含加载失败检测和幽默提示
+ */
+import { siteConfig } from "../site.config";
+import { ui } from "../i18n";
+import "artalk/dist/Artalk.css";
+import "../styles/components/comments.css";
+
+interface Props {
+    pageKey?: string;
+}
+
+// pageKey 约定：裸解码路径（如 /posts/中文slug、/about）。
+// build.format: 'file' 下构建期 pathname 带 .html 且非 ASCII 被百分号编码，兜底默认值须规范化
+const {
+    pageKey = decodeURIComponent(
+        Astro.url.pathname.replace(/\/index\.html$/, "").replace(/\.html$/, ""),
+    ) || "/",
+} = Astro.props;
+
+const commentsConfig = siteConfig.integrations.comments;
+
+// 如果未启用评论，不渲染
+if (!commentsConfig?.enabled || commentsConfig.provider !== "artalk") {
+    return null;
+}
+---
+
+<section class="comments" data-page-key={pageKey}>
+    <div class="comments-header">
+        <p class="label discovery-column__label">💬 {ui("评论", "Comments")}</p>
+    </div>
+
+    <div class="artalk-wrapper">
+        <!-- 加载中提示 (初始显示，加载成功后隐藏) -->
+        <div
+            class="card card--subtle artalk-status"
+            id="artalk-loading"
+        >
+            <div class="status-icon">🧙‍♂️</div>
+            <div class="status-text">
+                <p class="status-title">{ui("评论加载中…", "Loading comments…")}</p>
+                <p class="status-desc">
+                    {ui("正在连接评论服务…", "Connecting to the comment service…")}
+                </p>
+            </div>
+        </div>
+
+        <!-- 加载失败提示 (默认隐藏) -->
+        <div
+            class="card card--subtle artalk-status is-hidden"
+            id="artalk-fallback"
+        >
+            <div class="status-icon">😵</div>
+            <div class="status-text">
+                <p class="status-title">{ui("评论加载失败", "Comments could not load")}</p>
+                <p class="status-desc">
+                    {ui("请刷新页面重试。", "Reload the page to try again.")}
+                </p>
+            </div>
+        </div>
+
+        <!-- Artalk 将挂载到这里，初始隐藏直到加载完成 -->
+        <div class="artalk-container">
+            <div id="artalk-skeleton" class="artalk-skeleton">
+                <div class="skeleton-header"></div>
+                <div class="skeleton-input"></div>
+                <div class="skeleton-comment"></div>
+                <div class="skeleton-comment"></div>
+            </div>
+            <div id="artalk" class="artalk-root is-hidden"></div>
+        </div>
+    </div>
+</section>
+
+<script>
+    import Artalk from "artalk";
+    import { siteConfig } from "../site.config";
+    import { siteLocale } from "../i18n";
+
+    let artalkInstance: Artalk | null = null;
+    const LOAD_TIMEOUT = 8000;
+    let loadTimer: NodeJS.Timeout | null = null;
+
+    // 显示/隐藏提示
+    function toggleStatus(id: string, show: boolean) {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle("is-hidden", !show);
+    }
+
+    function showArtalk() {
+        const el = document.getElementById("artalk");
+        if (el) {
+            el.classList.remove("is-hidden");
+        }
+        const skeleton = document.getElementById("artalk-skeleton");
+        if (skeleton) {
+            skeleton.classList.add("is-hidden");
+        }
+    }
+
+    function initArtalk() {
+        const commentsConfig = siteConfig.integrations.comments;
+        if (!commentsConfig?.enabled || commentsConfig.provider !== "artalk") return;
+
+        const container = document.getElementById("artalk");
+        if (!container) return;
+
+        const wrapper = container.closest(".comments");
+        // pageKey 约定：裸解码路径（如 /posts/中文slug、/about），兜底时须解码并去掉 .html
+        const pageKey =
+            wrapper?.getAttribute("data-page-key") ||
+            decodeURIComponent(location.pathname.replace(/\/index\.html$/, "").replace(/\.html$/, "")) ||
+            "/";
+
+        // 重置状态：显示加载卡片，隐藏评论框和错误卡片
+        toggleStatus("artalk-loading", true);
+        toggleStatus("artalk-fallback", false);
+        container.classList.add("is-hidden");
+        const skeleton = document.getElementById("artalk-skeleton");
+        if (skeleton) {
+            skeleton.classList.remove("is-hidden");
+        }
+
+        try {
+            // 初始化 Artalk
+            artalkInstance = Artalk.init({
+                el: "#artalk",
+                pageKey: pageKey, // 必须：页面唯一定位符
+                pageTitle: document.title, // 可选：页面标题
+                server: commentsConfig.server, // 服务器地址
+                site: commentsConfig.site, // 站点名称
+                darkMode: document.documentElement.classList.contains("dark"), // 初始化暗色模式
+                locale: siteLocale,
+                pvEl: "[data-post-pv-count]",
+                countEl: "[data-post-comment-count]",
+            });
+
+            // 监听加载事件
+            artalkInstance.on("list-loaded", () => {
+                if (loadTimer) clearTimeout(loadTimer);
+                toggleStatus("artalk-loading", false);
+                toggleStatus("artalk-fallback", false);
+                showArtalk(); // 显示评论框并隐藏骨架屏
+            });
+
+            // 设置超时检测（防止某些网络原因长时间卡在加载中）
+            loadTimer = setTimeout(() => {
+                // 如果还显示着 loading，说明没触发 loaded
+                const loading = document.getElementById("artalk-loading");
+                if (loading && !loading.classList.contains("is-hidden")) {
+                    toggleStatus("artalk-loading", false);
+                    toggleStatus("artalk-fallback", true);
+                    const skeleton = document.getElementById("artalk-skeleton");
+                    if (skeleton) {
+                        skeleton.classList.add("is-hidden");
+                    }
+                }
+            }, LOAD_TIMEOUT);
+        } catch (error) {
+            console.error("Artalk 初始化失败:", error);
+            if (loadTimer) clearTimeout(loadTimer);
+            toggleStatus("artalk-loading", false);
+            toggleStatus("artalk-fallback", true);
+        }
+    }
+
+    // 监听暗色模式变化
+    const observer = new MutationObserver((mutations) => {
+        mutations.forEach((mutation) => {
+            if (mutation.attributeName === "class" && artalkInstance) {
+                const isDark =
+                    document.documentElement.classList.contains("dark");
+                artalkInstance.setDarkMode(isDark);
+            }
+        });
+    });
+
+    // 开始监听 HTML 节点 class 变化
+    observer.observe(document.documentElement, { attributes: true });
+
+    // 初始化：监听 Astro 的生命周期事件，兼容有无 View Transitions 的情况
+    const init = () => initArtalk();
+    document.addEventListener("astro:page-load", init);
+    // document.readyState 为 loading 时监听 DOMContentLoaded
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+    } else {
+        // 防止和 astro:page-load 重复执行
+        if (!(window as any).astroPageLoadFired) {
+            init();
+        }
+    }
+    document.addEventListener(
+        "astro:page-load",
+        () => {
+            (window as any).astroPageLoadFired = true;
+        },
+        { once: true },
+    );
+
+    // 销毁：在 Astro 发起页面交换前，必须销毁旧实例！
+    document.addEventListener("astro:before-swap", () => {
+        if (artalkInstance) {
+            artalkInstance.destroy();
+            artalkInstance = null;
+        }
+        if (loadTimer) clearTimeout(loadTimer);
+    });
+</script>

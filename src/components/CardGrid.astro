@@ -1,0 +1,55 @@
+---
+/**
+ * CardGrid —— 卡片网格的唯一来源（一组卡片，不含分区标题）。
+ *
+ * 年份/分类的分区由外层 `.list-section` + SectionHeading 负责（见 PostFilterList、
+ * 分类页），网格本身只渲染卡片，保证所有列表页结构一致。
+ *
+ * - filterable:  为卡片输出 data-filters / data-index，供首页/全部文章的过滤脚本使用
+ * - indexOffset: 跨分区的全局起始序号（用于"最新"过滤与首屏加载优先级）
+ * - initialVisible: filterable 时，全局序号 < N 的可见、其余初始隐藏（"最新"默认视图）
+ */
+import PostCard from "./PostCard.astro";
+import { getPostCategories } from "../utils/posts";
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+    posts: CollectionEntry<"posts">[];
+    filterable?: boolean;
+    indexOffset?: number;
+    initialVisible?: number;
+}
+
+const {
+    posts,
+    filterable = false,
+    indexOffset = 0,
+    initialVisible = Infinity,
+} = Astro.props;
+---
+
+<div class="card-grid">
+    {posts.map((post, i) => {
+        const globalIndex = indexOffset + i;
+        const categories = getPostCategories(post);
+        // JSON 数组序列化：分类名可能含空格，不能用空格 join
+        const filters = filterable
+            ? JSON.stringify(
+                  ["all", post.data.featured === true ? "recommended" : "", ...categories].filter(
+                      Boolean,
+                  ),
+              )
+            : undefined;
+        const hidden = filterable && globalIndex >= initialVisible;
+
+        return (
+            <PostCard
+                post={post}
+                index={globalIndex}
+                dataIndex={filterable ? globalIndex : undefined}
+                filters={filters}
+                class={hidden ? "is-hidden" : undefined}
+            />
+        );
+    })}
+</div>

@@ -1,0 +1,25 @@
+---
+import { siteHref } from "../utils/site-path";
+import { ui } from "../i18n";
+import Layout from "../layouts/Layout.astro";
+
+const title = ui("404 - 页面未找到", "404 - Page not found");
+const description = ui("页面未找到", "Page not found");
+---
+
+<Layout title={title} description={description}>
+  <div class="layout-page">
+    <div class="error-view">
+      <p class="error-view__code">404</p>
+      <h1 class="error-view__title">{ui("页面未找到", "Page not found")}</h1>
+      <p class="error-view__desc">
+        {ui("可以返回首页，或浏览文章列表。", "Return to the home page or browse all posts.")}
+      </p>
+
+      <div class="error-view__actions">
+        <a href={siteHref("/")} class="button-link">{ui("返回首页", "Back to home")}</a>
+        <a href={siteHref("/posts")} class="button-link">{ui("浏览文章", "Browse posts")}</a>
+      </div>
+    </div>
+  </div>
+</Layout>

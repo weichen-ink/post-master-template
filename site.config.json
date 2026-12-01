@@ -1,0 +1,77 @@
+{
+  "siteUrl": "https://example.com",
+  "title": "Post Master 数字花园",
+  "description": "连接思考的生长轨迹 —— 原生兼容 Obsidian 双链、关系图谱、书架管理与可视化排版的开源数字花园。",
+  "author": "Weichen",
+  "authorZh": "微尘",
+  "language": "zh",
+  "branding": {
+    "avatar": "/src/assets/avatar.jpg",
+    "logo": "",
+    "heroArt": "/src/assets/ink_avatar.png",
+    "defaultCover": "/src/assets/default-covers"
+  },
+  "urlReplacements": [],
+  "content": {
+    "heroPost": "首页.md",
+    "homeDefaultView": "latest"
+  },
+  "social": [
+    { "id": "github", "name": "GitHub", "href": "https://github.com/" },
+    { "id": "x", "name": "X (Twitter)", "href": "https://x.com/" },
+    { "id": "mail", "name": "Email", "href": "mailto:hello@example.com" },
+    { "id": "rss", "name": "RSS", "href": "/rss.xml" }
+  ],
+  "entries": [
+    {
+      "href": "/demo",
+      "label": "DEMO",
+      "title": "排版与 Shortcode 组件演示",
+      "description": "一页纵览分栏、折叠、双平台视频、相册、卡片与图文混排样式"
+    },
+    {
+      "href": "/books",
+      "label": "BOOKS",
+      "title": "个人阅读书架",
+      "description": "在看、想看与已读书籍卡片化归档管理"
+    }
+  ],
+  "navigation": {
+    "header": [
+      { "href": "/", "label": "首页" },
+      { "href": "/posts", "label": "文章" },
+      { "href": "/categories", "label": "分类" },
+      { "href": "/books", "label": "书架" },
+      { "href": "/friends", "label": "朋友" },
+      { "href": "/about", "label": "关于" }
+    ]
+  },
+  "footer": {
+    "startYear": 2026,
+    "copyrightHolder": "Weichen",
+    "copyrightHolderZh": "微尘",
+    "hosting": {
+      "name": "",
+      "url": ""
+    },
+    "icpBeian": "",
+    "policeBeian": "",
+    "customHtml": ""
+  },
+  "integrations": {
+    "comments": {
+      "provider": "artalk",
+      "enabled": false,
+      "server": "",
+      "site": ""
+    }
+  },
+  "watermark": {
+    "enabled": false,
+    "text": "",
+    "minWidth": 1000
+  },
+  "dev": {
+    "allowedHosts": []
+  }
+}

@@ -1,0 +1,220 @@
+---
+import { siteLocale, ui } from "../i18n";
+/**
+ * PostFilterList —— 分类过滤胶囊 + 卡片列表（首页与全部文章共用）。
+ *
+ *   defaultFilter "latest"：默认「最新」，首屏只显示 initialPostCount 张（首页）
+ *   defaultFilter "all"   ：默认「全部」，显示全部（全部文章）
+ *   groupByYear：按年份渲染为多个 .list-section（与分类页同构）；筛选时空年份分区
+ *               自动隐藏、篇数实时更新。
+ */
+import CardGrid from "./CardGrid.astro";
+import SectionHeading from "./SectionHeading.astro";
+import { getPostCategories, groupPostsByYear } from "../utils/posts";
+import type { CollectionEntry } from "astro:content";
+
+interface Props {
+    posts: CollectionEntry<"posts">[];
+    defaultFilter?: "latest" | "all" | "hot" | "recommended";
+    initialPostCount?: number;
+    groupByYear?: boolean;
+}
+
+const {
+    posts,
+    defaultFilter = "latest",
+    initialPostCount = 32,
+    groupByYear = false,
+} = Astro.props;
+
+const categoryCounts = posts.reduce((map, post) => {
+    for (const category of getPostCategories(post)) {
+        if (category !== "推荐") {
+            map.set(category, (map.get(category) ?? 0) + 1);
+        }
+    }
+    return map;
+}, new Map<string, number>());
+
+const filterCategories = Array.from(categoryCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([name, count]) => ({ name, count }));
+
+// 「推荐」由 frontmatter 的 featured: true 驱动（不是分类）
+const recommendedCount = posts.filter((post) => post.data.featured === true).length;
+
+const showAll = defaultFilter === "all";
+const initialVisible = showAll ? Infinity : initialPostCount;
+
+// 年份分区（带全局起始序号，供"最新"过滤与加载优先级使用）
+let runningOffset = 0;
+const yearSections = groupByYear
+    ? groupPostsByYear(posts).map((group) => {
+          const offset = runningOffset;
+          runningOffset += group.posts.length;
+          return { ...group, offset };
+      })
+    : [];
+---
+
+<section class="home-posts" aria-label={ui("文章列表", "Post list")}>
+    <div class="filter-options">
+        <button class:list={["filter-tag", { "is-active": defaultFilter === "latest" }]} type="button" data-filter="latest">
+            ✨ 最新
+        </button>
+        <button class:list={["filter-tag", { "is-active": defaultFilter === "all" }]} type="button" data-filter="all">
+            {ui("全部", "All")} <span class="filter-tag__count">{posts.length}</span>
+        </button>
+        {!groupByYear && (
+            <button class:list={["filter-tag", { "is-active": defaultFilter === "hot" }]} type="button" data-filter="hot">
+                🔥 热门
+            </button>
+        )}
+        {recommendedCount > 0 && (
+            <button class:list={["filter-tag", { "is-active": defaultFilter === "recommended" }]} type="button" data-filter="recommended">
+                ⭐ {ui("推荐", "Featured")} <span class="filter-tag__count">{recommendedCount}</span>
+            </button>
+        )}
+        {filterCategories.map((cat) => (
+            <button class:list={["filter-tag", { "is-active": defaultFilter === cat.name }]} type="button" data-filter={cat.name}>
+                {cat.name} <span class="filter-tag__count">{cat.count}</span>
+            </button>
+        ))}
+    </div>
+    <div class="filter-divider soft-divider" aria-hidden="true"></div>
+
+    {groupByYear ? (
+        yearSections.map((group) => {
+            const visibleInGroup = showAll
+                ? group.posts.length
+                : Math.max(0, Math.min(group.posts.length, initialVisible - group.offset));
+            const isSectionHidden = visibleInGroup === 0;
+            return (
+                <section
+                    class:list={["list-section", { "is-hidden": isSectionHidden }]}
+                    data-year={group.year}
+                >
+                    <SectionHeading title={group.year} count={visibleInGroup} />
+                    <CardGrid
+                        posts={group.posts}
+                        filterable
+                        indexOffset={group.offset}
+                        initialVisible={initialVisible}
+                    />
+                </section>
+            );
+        })
+    ) : (
+        <CardGrid posts={posts} filterable initialVisible={initialVisible} />
+    )}
+</section>
+
+<script is:inline define:vars={{ siteLocale }}>
+    function initPostFilter() {
+        window.__homeFilterController?.abort();
+        window.__homeFilterController = new AbortController();
+
+        const buttons = Array.from(document.querySelectorAll('.filter-tag'));
+        const cards = Array.from(document.querySelectorAll('.home-card'));
+        const grid = document.querySelector('.card-grid');
+        const yearSections = Array.from(document.querySelectorAll('.list-section[data-year]'));
+        const signal = window.__homeFilterController.signal;
+        let currentFilter = document.querySelector('.filter-tag.is-active')?.getAttribute('data-filter') || 'latest';
+
+        function getLatestLimit() {
+            if (!grid) return 32;
+            const columnCount = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length;
+            if (columnCount >= 4) return 32;
+            if (columnCount === 3) return 24;
+            return 16;
+        }
+
+        // 年份分区：隐藏无可见卡片的分区，篇数更新为当前可见数，
+        // 首个可见分区标记 is-section-lead（去掉顶部分割线）
+        function updateYearSections() {
+            let firstSeen = false;
+            yearSections.forEach(section => {
+                const visible = Array.from(section.querySelectorAll('.home-card'))
+                    .filter(card => !card.classList.contains('is-hidden')).length;
+                section.classList.toggle('is-hidden', visible === 0);
+                const countEl = section.querySelector('.section-heading__count');
+                if (countEl) countEl.textContent = siteLocale === "en" ? `${visible} ${visible === 1 ? "post" : "posts"}` : `${visible} 篇`;
+                const isLead = visible > 0 && !firstSeen;
+                section.classList.toggle('is-section-lead', isLead);
+                if (isLead) firstSeen = true;
+            });
+        }
+
+        function applyFilter(filter) {
+            currentFilter = filter;
+            const latestLimit = getLatestLimit();
+
+            if (filter === 'hot') {
+                // 按构建烘焙（或刷新后）的热度分排序，用 CSS order 重排、取前 N（不改 DOM）
+                const sorted = cards.slice().sort((a, b) =>
+                    (Number(b.dataset.score) || 0) - (Number(a.dataset.score) || 0),
+                );
+                sorted.forEach((card, i) => {
+                    card.style.order = String(i);
+                    card.classList.toggle('is-hidden', i >= latestLimit);
+                });
+            } else {
+                cards.forEach(card => {
+                    card.style.order = '';
+                    // data-filters 是 JSON 数组（分类名可能含空格），见 CardGrid
+                    let filters = [];
+                    try {
+                        filters = JSON.parse(card.getAttribute('data-filters') || '[]');
+                    } catch (e) {
+                        filters = [];
+                    }
+                    const index = Number(card.getAttribute('data-index') || '0');
+                    const isVisible = filter === 'latest'
+                        ? index < latestLimit
+                        : filter === 'all'
+                            ? true
+                            : filters.includes(filter);
+                    card.classList.toggle('is-hidden', !isVisible);
+                });
+            }
+            updateYearSections();
+        }
+
+        // 重放当前可见卡片的入场动画，保证每次切换胶囊效果一致
+        // （否则从「全部」切到某标签时，本就可见的卡片不经历"隐藏→显示"，动画不触发）
+        function replayEntrance() {
+            const visible = cards.filter(c => !c.classList.contains('is-hidden'));
+            visible.forEach(c => { c.style.animation = 'none'; });
+            void document.documentElement.offsetWidth; // 强制回流，清空动画状态
+            visible.forEach(c => { c.style.animation = ''; });
+        }
+
+        buttons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                buttons.forEach(b => b.classList.remove('is-active'));
+                btn.classList.add('is-active');
+                const filter = btn.getAttribute('data-filter');
+                if (filter) { applyFilter(filter); replayEntrance(); }
+            }, { signal });
+        });
+
+        const activeBtn = document.querySelector('.filter-tag.is-active');
+        if (activeBtn) {
+            const filter = activeBtn.getAttribute('data-filter');
+            if (filter) applyFilter(filter);
+        }
+
+        window.addEventListener('resize', () => {
+            window.clearTimeout(window.__homeFilterResizeTimer);
+            window.__homeFilterResizeTimer = window.setTimeout(() => applyFilter(currentFilter), 120);
+        }, { passive: true, signal });
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initPostFilter);
+    } else {
+        initPostFilter();
+    }
+    document.addEventListener('astro:page-load', initPostFilter);
+</script>

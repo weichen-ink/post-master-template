@@ -1,0 +1,683 @@
+@layer base, components, utilities;
+
+@layer base {
+    :root {
+        --color-bg: #ffffff;
+        --color-bg-rgb: 255, 255, 255;
+        --color-bg-secondary: #f5f5f5;
+        --color-bg-tertiary: #ffffff;
+        --color-bg-hover: #eeeeef;
+        --color-bg-card: #ffffff;
+        --color-code-bg: #eef2f7;
+
+        --color-text: #1d1d1f;
+        --color-text-secondary: #3b3f47;
+        --color-text-muted: #717684;
+        --color-text-tertiary: #9aa1ad;
+        --color-text-hover: #000000;
+
+        --color-border: #ededed;
+        --color-item-border-hover: #d7dbe2;
+        --color-item-bg-hover: #f5f7fa;
+        --color-overlay: rgba(0, 0, 0, 0.16);
+        --color-surface-subtle: rgba(15, 23, 42, 0.02);
+        --color-surface-subtle-hover: rgba(15, 23, 42, 0.04);
+        --color-surface-border-subtle: rgba(15, 23, 42, 0.06);
+        --color-surface-divider-subtle: rgba(15, 23, 42, 0.04);
+        --divider-soft-color: rgba(15, 23, 42, 0.1);
+        --color-surface-glass: rgba(var(--color-bg-rgb), 0.92);
+        --color-surface-glass-strong: rgba(var(--color-bg-rgb), 0.96);
+        --color-icon-button-bg: rgba(0, 0, 0, 0.03);
+        --color-icon-button-bg-hover: rgba(0, 0, 0, 0.065);
+        --color-on-overlay: #ffffff;
+        --color-overlay-strong: rgba(0, 0, 0, 0.68);
+        --color-overlay-control: rgba(0, 0, 0, 0.7);
+        --color-modal-backdrop: rgba(0, 0, 0, 0.4);
+        --color-image-overlay: transparent;
+        --color-brand-xiaohongshu: #ff2742;
+        --color-brand-youtube: rgba(255, 0, 0, 0.82);
+        --color-brand-bilibili: #00a1d6;
+        --color-brand-heart: #ec4899;
+
+        --color-accent: #2563eb;
+        --color-accent-rgb: 37, 99, 235;
+        --color-accent-secondary: #dbeafe;
+        --color-accent-secondary-rgb: 219, 234, 254;
+
+        --color-graph-node: #94a3b8;
+        --color-graph-link: #e2e8f0;
+        --color-graph-node-hover: #2563eb;
+        --color-graph-link-hover: #3b82f6;
+
+        --color-topbar-bg: rgba(var(--color-bg-rgb), 0.7);
+        --color-topbar-avatar-ring: rgba(17, 24, 39, 0.06);
+        --color-topbar-ellipsis: #9ca3af;
+        --color-topbar-link: #525866;
+        --color-topbar-link-active: var(--color-text);
+        --color-topbar-title: var(--color-text);
+        --color-search-bg: rgba(0, 0, 0, 0.05);
+        --color-search-border-hover: #d8dbe2;
+        --color-search-key-bg: rgb(var(--color-bg-rgb));
+        --color-search-highlight-bg: #fef3a6;
+        --color-search-highlight-text: var(--color-text);
+        --color-scrollbar-thumb: rgba(15, 23, 42, 0.16);
+        --color-scrollbar-thumb-hover: rgba(15, 23, 42, 0.24);
+        --color-scrollbar-track: transparent;
+        --color-progress-bar: color-mix(in srgb, var(--color-accent) 38%, transparent);
+        --color-footnote-ref-bg: #f4f5f7;
+        --color-footnote-ref-text: var(--color-text-muted);
+        --color-footnote-ref-bg-hover: var(--color-item-bg-hover);
+        --color-footnote-ref-text-hover: var(--color-text);
+        --color-sidebar-title: #a1a1aa;
+        --color-sidebar-link: #525866;
+        --color-sidebar-link-hover: #1d1d1f;
+        --color-sidebar-hover-bg: #f3f4f6;
+        --color-sidebar-active-text: #1d1d1f;
+        --color-sidebar-active-bg: #e8f0ff;
+        --color-aside-link: #6b7280;
+
+        --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+        --font-serif: Georgia, "Nimbus Roman No9 L", "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "Source Han Serif CN", SimSun, "STSong", serif;
+        --font-mono: "SFMono-Regular", "JetBrains Mono", "Fira Code", monospace;
+
+        --text-xs: 0.75rem;
+        --text-sm: 0.875rem;
+        --text-base: 0.9375rem;
+        --text-meta: 0.75rem;
+
+        --space-1: 0.25rem;
+        --space-2: 0.5rem;
+        --space-4: 1rem;
+        --space-6: 1.5rem;
+        --space-8: 2rem;
+
+        --leading-relaxed: 1.85;
+
+        --radius-sm: 4px;
+        --radius-md: 6px;
+        --radius-lg: 8px;
+        --radius-full: 999px;
+        --radius-circle: 50%;
+
+        --shadow-hover: 0 8px 24px rgba(15, 23, 42, 0.04);
+        --shadow-soft: 0 1px 2px rgba(15, 23, 42, 0.03);
+        --shadow-floating: 0 4px 12px rgba(0, 0, 0, 0.06);
+        --shadow-floating-hover: 0 6px 16px rgba(0, 0, 0, 0.12);
+        --shadow-lg: 0 16px 36px rgba(15, 23, 42, 0.08);
+        --shadow-modal: 0 24px 56px rgba(15, 23, 42, 0.14);
+        --shadow-card-hover: 0 10px 24px rgba(15, 23, 42, 0.06);
+        --shadow-overlay-text: 0 1px 3px rgba(0, 0, 0, 0.4);
+
+        --transition-fast: 0.15s ease;
+        --transition-base: 0.24s ease;
+
+        --site-width: 45rem;
+        --max-width: var(--site-width);
+        --content-width: var(--site-width);
+        --home-width: var(--site-width);
+        --topbar-height: 4.4rem;
+        --toc-width: 12rem;
+
+        --btn-floating-size: 44px;
+        --layout-gutter: 1.25rem;
+        --content-top-offset: 3.2rem;
+        --page-header-padding-top: 2.6rem;
+        --page-lead-gap: 0.45rem;
+        --page-title-size: clamp(1.2rem, 1.5vw, 1.35rem);
+        --page-title-line-height: 1.12;
+
+        /* ── 列表模块统一设计语言（胶囊 / 卡片网格 / 分区标题）── */
+        --chip-pad-y: 0.4rem;
+        --chip-pad-x: 0.95rem;
+        --chip-border-width: 1px;
+        --chip-font-size: 0.85rem;
+        --card-grid-col-gap: 1.5rem;
+        --card-grid-row-gap: 2.8rem;
+        /* 胶囊行 → 分割线 → 内容 的统一间距（首页过滤区 / 分类页导航区共用）*/
+        --filter-chips-to-divider: 1.3rem;
+        --filter-divider-to-content: 2rem;
+        /* 统一的"渐隐分割线"：两端淡出，比硬线更精致（全站分区分割线共用）*/
+        --divider-fade: linear-gradient(to right, transparent, var(--color-border) 15%, var(--color-border) 85%, transparent);
+        --section-title-size: 1.4rem;
+        --section-accent-width: 4px;
+        --section-gap: 3.4rem;
+
+        --prose-font-size: 0.9375rem;
+        --prose-line-height: 1.8;
+        --prose-color: var(--color-text-secondary);
+        --prose-heading-color: var(--color-text);
+        --prose-heading-weight: 700;
+        --prose-h1-size: 1.25rem;
+        --prose-h2-size: 1.15rem;
+        --prose-h3-size: 1.05rem;
+        --prose-h4-size: 0.95rem;
+        --prose-h1-margin-top: 2.8rem;
+        --prose-h2-margin-top: 2.8rem;
+        --prose-h3-margin-top: 2.2rem;
+        --prose-h4-margin-top: 2rem;
+        --prose-block-gap: 1.3rem;
+        --prose-list-gap: 0.5rem;
+        --prose-paragraph-gap: 1.5rem;
+        --prose-list-indent: 1.3rem;
+        --prose-list-nested-indent: 1.05rem;
+        --prose-li-line-height: 1.8;
+        --prose-table-cell-padding-y: 0.72rem;
+        --prose-table-cell-padding-x: 0.8rem;
+        --prose-table-line-height: 1.55;
+        --prose-link-hover: var(--color-text);
+        --prose-link-decoration: rgba(var(--color-accent-rgb), 0.2);
+        --prose-link-decoration-hover: rgba(var(--color-accent-rgb), 0.55);
+        --prose-link-internal-color: #1a56db;
+        --prose-link-internal-bg: rgba(37, 99, 235, 0.05);
+        --prose-link-internal-bg-hover: rgba(37, 99, 235, 0.12);
+        --prose-link-internal-border: rgba(37, 99, 235, 0.16);
+        --prose-link-internal-border-hover: rgba(37, 99, 235, 0.45);
+        --prose-link-external-color: #1a56db;
+        --prose-link-external-bg: rgba(37, 99, 235, 0.05);
+        --prose-link-external-bg-hover: rgba(37, 99, 235, 0.12);
+        --prose-link-external-border: rgba(37, 99, 235, 0.16);
+        --prose-link-external-border-hover: rgba(37, 99, 235, 0.45);
+        --prose-link-external-icon: #1a56db;
+        --prose-link-missing-color: #b24e46;
+        --prose-link-missing-bg: rgba(178, 78, 70, 0.05);
+        --prose-link-missing-bg-hover: rgba(178, 78, 70, 0.12);
+        --prose-link-missing-border: rgba(178, 78, 70, 0.2);
+        --prose-link-missing-border-hover: rgba(178, 78, 70, 0.5);
+        --prose-link-missing-decoration: rgba(178, 78, 70, 0.44);
+        --prose-link-missing-tooltip-bg: rgba(255, 255, 255, 0.96);
+        --prose-strong-color: #16181d;
+        --prose-em-color: #4b5563;
+        --prose-del-color: #8b93a1;
+        --prose-mark-bg: rgba(var(--color-accent-rgb), 0.12);
+        --prose-mark-color: var(--color-text);
+        --prose-inline-code-bg: var(--color-code-bg);
+        --prose-inline-code-color: var(--color-text);
+        --prose-inline-code-border: rgba(15, 23, 42, 0.08);
+        --prose-code-block-bg: #fdfdfd;
+        --prose-code-block-color: #24292e;
+        --prose-code-block-border: rgba(15, 23, 42, 0.06);
+        --prose-code-toolbar-text: rgba(15, 23, 42, 0.48);
+        --prose-code-toolbar-text-hover: rgba(15, 23, 42, 0.85);
+        --prose-code-toolbar-bg: rgba(15, 23, 42, 0.04);
+        --prose-code-toolbar-bg-hover: rgba(15, 23, 42, 0.08);
+        --prose-code-success: #4d9f78;
+        --prose-quote-bg: var(--color-bg-secondary);
+        --prose-quote-border: var(--color-border);
+        --prose-quote-color: var(--color-text-muted);
+        --prose-quote-mark-color: var(--color-text-muted);
+        --prose-table-font-size: 0.84rem;
+        --prose-table-head-bg: var(--color-bg-secondary);
+        --prose-image-radius: var(--radius-lg);
+        --module-spacing: 1.6rem;
+        --module-border-color: var(--color-border);
+        --module-label-size: 0.6875rem;
+        --module-card-radius: var(--radius-md);
+        --module-card-bg: transparent;
+        --module-card-hover-bg: var(--color-bg-tertiary);
+        --discovery-gap: 3rem;
+        --discovery-item-gap: 1rem;
+        --discovery-card-radius: var(--radius-lg);
+        --discovery-card-padding-x: 1.05rem;
+        --discovery-card-padding-y: 0.95rem;
+        --discovery-card-bg: rgba(var(--color-bg-rgb), 0.84);
+        --discovery-card-bg-hover: var(--color-bg-tertiary);
+        --discovery-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+        --discovery-card-shadow-hover: 0 8px 24px rgba(15, 23, 42, 0.04);
+        --tag-height: 1.75rem;
+        --tag-padding-x: 0.7rem;
+        --tag-font-size: var(--text-meta);
+        --card-padding-x: 1rem;
+        --card-padding-y: 0.9rem;
+        --embed-block-margin: var(--space-6);
+        --embed-radius: var(--radius-md);
+        --embed-padding-y: 0.85rem;
+        --embed-padding-x: 1rem;
+        --embed-title-size: var(--text-base);
+        --embed-desc-size: var(--text-meta);
+        --embed-meta-size: var(--text-xs);
+        --embed-thumbnail-width: 180px;
+        --embed-avatar-size: 64px;
+        --embed-border-hover: var(--color-item-border-hover);
+        --embed-bg: var(--color-bg);
+        --embed-bg-hover: var(--color-bg-secondary);
+        --embed-border: var(--color-border);
+        --embed-divider: rgba(0, 0, 0, 0.06);
+
+        --button-padding-y: 0.7rem;
+        --button-padding-x: 1rem;
+        --button-radius: var(--radius-md);
+        --button-font-size: var(--text-base);
+        --button-font-weight: 500;
+        --button-border: var(--color-border);
+        --button-bg: var(--color-bg);
+        --button-bg-hover: var(--color-bg-secondary);
+        --button-text: var(--color-text);
+        --button-secondary-bg: rgba(0, 0, 0, 0.03);
+        --button-secondary-bg-hover: var(--color-item-bg-hover);
+        --button-green-bg: var(--color-text);
+        --button-green-border: var(--color-text);
+        --button-green-text: var(--color-bg);
+        --button-green-bg-hover: var(--color-text-secondary);
+        --button-green-border-hover: var(--color-text-secondary);
+        --button-blue-bg: var(--color-bg);
+        --button-blue-border: var(--color-border);
+        --button-blue-text: var(--color-text);
+        --button-blue-bg-hover: var(--color-bg-hover);
+        --button-blue-border-hover: var(--color-item-border-hover);
+        --button-orange-bg: var(--color-bg-secondary);
+        --button-orange-border: var(--color-border);
+        --button-orange-text: var(--color-text);
+        --button-orange-bg-hover: var(--color-bg-hover);
+        --button-orange-border-hover: var(--color-item-border-hover);
+        --button-purple-bg: var(--color-bg-secondary);
+        --button-purple-border: var(--color-border);
+        --button-purple-text: var(--color-text);
+        --button-purple-bg-hover: var(--color-bg-hover);
+        --button-purple-border-hover: var(--color-item-border-hover);
+        --button-secondary-border-hover: var(--color-item-border-hover);
+
+        /* Callout Colors - Light Theme (Colorful, Vibrant) */
+        --callout-default-accent: #71717a;
+        --callout-default-bg: rgba(113, 113, 122, 0.035);
+        --callout-info-accent: #0284c7;
+        --callout-info-bg: rgba(2, 132, 199, 0.035);
+        --callout-success-accent: #16a34a;
+        --callout-success-bg: rgba(22, 163, 74, 0.035);
+        --callout-warning-accent: #ea580c;
+        --callout-warning-bg: rgba(234, 88, 12, 0.035);
+        --callout-danger-accent: #dc2626;
+        --callout-danger-bg: rgba(220, 38, 38, 0.03);
+
+        --floating-button-bg: rgba(255, 255, 255, 0.8);
+        --floating-button-bg-hover: var(--color-bg);
+        --floating-button-border: rgba(0, 0, 0, 0.05);
+        --theme-switch-bg: rgba(0, 0, 0, 0.05);
+        --theme-switch-thumb: #ffffff;
+        --theme-switch-thumb-active: #ffffff;
+        --theme-switch-icon-active: var(--color-text);
+
+        --comments-status-padding-y: 0.95rem;
+        --comments-status-padding-x: 0.95rem;
+        --comments-status-gap: 0.875rem;
+        --comments-status-icon-size: 2rem;
+        --comments-status-title-size: 0.9375rem;
+        --comments-status-desc-size: 0.8125rem;
+
+        --we-c-bg-alt: var(--color-bg-secondary);
+        --we-c-border: var(--color-border);
+        --at-color-main: var(--color-accent);
+        --at-color-font: var(--color-text);
+        --at-color-bg: var(--color-bg);
+        --at-color-bg-grey: var(--color-bg-secondary);
+        --at-color-bg-light: var(--color-bg-hover);
+        --at-color-border: var(--color-border);
+        --at-color-meta: var(--color-text-muted);
+        --at-font-size: 0.9375rem;
+    }
+
+    .dark {
+        --color-bg: #0b0c0f;
+        --color-bg-rgb: 11, 12, 15;
+        --color-bg-secondary: #13161b;
+        --color-bg-tertiary: #171b21;
+        --color-bg-hover: #1d2229;
+        --color-bg-card: #101318;
+        --color-code-bg: #171c24;
+
+        --color-text: #f5f5f7;
+        --color-text-secondary: #d2d2d7;
+        --color-text-muted: #98989d;
+        --color-text-tertiary: #7c7c80;
+        --color-text-hover: #ffffff;
+
+        --color-border: #2a3038;
+        --color-item-border-hover: #3a4450;
+        --color-item-bg-hover: #1d2229;
+        --color-overlay: rgba(0, 0, 0, 0.42);
+        --color-surface-subtle: rgba(255, 255, 255, 0.02);
+        --color-surface-subtle-hover: rgba(255, 255, 255, 0.04);
+        --color-surface-border-subtle: rgba(255, 255, 255, 0.08);
+        --color-surface-divider-subtle: rgba(255, 255, 255, 0.05);
+        --divider-soft-color: rgba(255, 255, 255, 0.12);
+        --color-surface-glass: rgba(var(--color-bg-rgb), 0.86);
+        --color-surface-glass-strong: rgba(var(--color-bg-rgb), 0.94);
+        --color-icon-button-bg: rgba(255, 255, 255, 0.04);
+        --color-icon-button-bg-hover: rgba(255, 255, 255, 0.09);
+        --color-overlay-strong: rgba(0, 0, 0, 0.62);
+        --color-overlay-control: rgba(0, 0, 0, 0.62);
+        --color-modal-backdrop: rgba(0, 0, 0, 0.52);
+        --color-image-overlay: rgba(0, 0, 0, 0.18);
+
+        --color-accent: #2997ff;
+        --color-accent-rgb: 41, 151, 255;
+        --color-accent-secondary: #64d2ff;
+        --color-accent-secondary-rgb: 100, 210, 255;
+
+        --color-graph-node: #525b6e;
+        --color-graph-link: #222731;
+        --color-graph-node-hover: #38bdf8;
+        --color-graph-link-hover: #38bdf8;
+
+        --color-topbar-bg: rgba(var(--color-bg-rgb), 0.78);
+        --color-topbar-avatar-ring: rgba(255, 255, 255, 0.12);
+        --color-topbar-ellipsis: #7c7c80;
+        --color-topbar-link: #98989d;
+        --color-topbar-link-active: var(--color-text);
+        --color-topbar-title: var(--color-text);
+        --color-search-bg: rgba(255, 255, 255, 0.05);
+        --color-search-border-hover: var(--color-item-border-hover);
+        --color-search-key-bg: rgba(var(--color-bg-rgb), 0.96);
+        --color-search-highlight-bg: #7c5a11;
+        --color-search-highlight-text: #fff9db;
+        --color-scrollbar-thumb: rgba(255, 255, 255, 0.14);
+        --color-scrollbar-thumb-hover: rgba(255, 255, 255, 0.22);
+        --color-scrollbar-track: transparent;
+        --color-progress-bar: color-mix(in srgb, var(--color-accent) 38%, transparent);
+        --color-footnote-ref-bg: #1f232a;
+        --color-footnote-ref-text: #a8afb9;
+        --color-footnote-ref-bg-hover: var(--color-item-bg-hover);
+        --color-footnote-ref-text-hover: var(--color-text);
+        --color-sidebar-title: #8f8f95;
+        --color-sidebar-link: var(--color-text-muted);
+        --color-sidebar-link-hover: var(--color-text);
+        --color-sidebar-hover-bg: #1d2229;
+        --color-sidebar-active-text: var(--color-text);
+        --color-sidebar-active-bg: rgba(var(--color-accent-rgb), 0.14);
+        --color-aside-link: var(--color-text-muted);
+        --prose-color: var(--color-text-secondary);
+        --prose-heading-color: var(--color-text);
+        --prose-link-hover: var(--color-accent);
+        --prose-link-decoration: rgba(var(--color-accent-rgb), 0.34);
+        --prose-link-decoration-hover: rgba(var(--color-accent-rgb), 0.7);
+        --prose-link-internal-color: #7fb3ff;
+        --prose-link-internal-bg: rgba(127, 179, 255, 0.08);
+        --prose-link-internal-bg-hover: rgba(127, 179, 255, 0.16);
+        --prose-link-internal-border: rgba(127, 179, 255, 0.2);
+        --prose-link-internal-border-hover: rgba(127, 179, 255, 0.5);
+        --prose-link-external-color: #7fb3ff;
+        --prose-link-external-bg: rgba(127, 179, 255, 0.08);
+        --prose-link-external-bg-hover: rgba(127, 179, 255, 0.16);
+        --prose-link-external-border: rgba(127, 179, 255, 0.2);
+        --prose-link-external-border-hover: rgba(127, 179, 255, 0.5);
+        --prose-link-external-icon: #7fb3ff;
+        --prose-link-missing-color: #f0aaa2;
+        --prose-link-missing-bg: rgba(240, 170, 162, 0.08);
+        --prose-link-missing-bg-hover: rgba(240, 170, 162, 0.16);
+        --prose-link-missing-border: rgba(240, 170, 162, 0.24);
+        --prose-link-missing-border-hover: rgba(240, 170, 162, 0.5);
+        --prose-link-missing-decoration: rgba(240, 170, 162, 0.48);
+        --prose-link-missing-tooltip-bg: rgba(24, 28, 34, 0.96);
+        --prose-strong-color: var(--color-text);
+        --prose-em-color: #bcc2cf;
+        --prose-del-color: #818896;
+        --prose-mark-bg: rgba(var(--color-accent-rgb), 0.18);
+        --prose-mark-color: var(--color-text);
+        --prose-inline-code-bg: var(--color-code-bg);
+        --prose-inline-code-color: var(--color-text);
+        --prose-inline-code-border: rgba(148, 163, 184, 0.16);
+        --prose-code-block-bg: #111419;
+        --prose-code-block-color: #abb2bf;
+        --prose-code-block-border: rgba(255, 255, 255, 0.08);
+        --prose-code-toolbar-text: rgba(255, 255, 255, 0.48);
+        --prose-code-toolbar-text-hover: rgba(255, 255, 255, 0.92);
+        --prose-code-toolbar-bg: rgba(255, 255, 255, 0.07);
+        --prose-code-toolbar-bg-hover: rgba(255, 255, 255, 0.14);
+        --prose-code-success: #62b88d;
+        --prose-quote-bg: var(--color-bg-secondary);
+        --prose-quote-border: var(--color-border);
+        --prose-quote-color: var(--color-text-muted);
+        --prose-quote-mark-color: var(--color-text-muted);
+        --prose-table-head-bg: rgba(255, 255, 255, 0.06);
+        --discovery-card-bg: rgba(255, 255, 255, 0.035);
+        --discovery-card-bg-hover: rgba(255, 255, 255, 0.06);
+        --discovery-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+        --discovery-card-shadow-hover: 0 12px 28px rgba(0, 0, 0, 0.18);
+        --embed-divider: rgba(255, 255, 255, 0.07);
+        --button-border: rgba(255, 255, 255, 0.09);
+        --button-bg: rgba(255, 255, 255, 0.025);
+        --button-bg-hover: rgba(255, 255, 255, 0.06);
+        --button-text: var(--color-text);
+        --button-secondary-bg: rgba(255, 255, 255, 0.045);
+        --button-secondary-bg-hover: rgba(255, 255, 255, 0.08);
+        --button-green-bg: var(--color-text);
+        --button-green-border: var(--color-text);
+        --button-green-text: var(--color-bg);
+        --button-green-bg-hover: var(--color-text-secondary);
+        --button-green-border-hover: var(--color-text-secondary);
+        --button-blue-bg: var(--color-bg);
+        --button-blue-border: var(--color-border);
+        --button-blue-text: var(--color-text);
+        --button-blue-bg-hover: var(--color-bg-hover);
+        --button-blue-border-hover: var(--color-item-border-hover);
+        --button-orange-bg: var(--color-bg-secondary);
+        --button-orange-border: var(--color-border);
+        --button-orange-text: var(--color-text);
+        --button-orange-bg-hover: var(--color-bg-hover);
+        --button-orange-border-hover: var(--color-item-border-hover);
+        --button-purple-bg: var(--color-bg-secondary);
+        --button-purple-border: var(--color-border);
+        --button-purple-text: var(--color-text);
+        --button-purple-bg-hover: var(--color-bg-hover);
+        --button-purple-border-hover: var(--color-item-border-hover);
+        --button-secondary-border-hover: rgba(255, 255, 255, 0.2);
+
+        /* Callout Colors - Dark Theme (Colorful, Vibrant for Dark Mode) */
+        --callout-default-accent: #a1a1aa;
+        --callout-default-bg: rgba(161, 161, 170, 0.06);
+        --callout-info-accent: #38bdf8;
+        --callout-info-bg: rgba(56, 189, 248, 0.06);
+        --callout-success-accent: #4ade80;
+        --callout-success-bg: rgba(74, 222, 128, 0.06);
+        --callout-warning-accent: #fb923c;
+        --callout-warning-bg: rgba(251, 146, 60, 0.06);
+        --callout-danger-accent: #f87171;
+        --callout-danger-bg: rgba(248, 113, 113, 0.06);
+
+        --shadow-hover: 0 14px 30px rgba(0, 0, 0, 0.24);
+        --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.12);
+        --shadow-floating: 0 4px 12px rgba(0, 0, 0, 0.3);
+        --shadow-floating-hover: 0 6px 16px rgba(0, 0, 0, 0.24);
+        --shadow-lg: 0 18px 42px rgba(0, 0, 0, 0.28);
+        --shadow-modal: 0 28px 64px rgba(0, 0, 0, 0.34);
+        --shadow-card-hover: 0 12px 28px rgba(0, 0, 0, 0.2);
+        --floating-button-bg: rgba(30, 30, 30, 0.8);
+        --floating-button-bg-hover: var(--color-bg-secondary);
+        --floating-button-border: rgba(255, 255, 255, 0.1);
+        --theme-switch-bg: rgba(255, 255, 255, 0.08);
+        --theme-switch-thumb: #ffffff;
+        --theme-switch-thumb-active: rgba(255, 255, 255, 0.16);
+    }
+
+    *,
+    *::before,
+    *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+    }
+
+    /* Prevent transition flashing during page load/theme initialization */
+    .preload * {
+        transition: none !important;
+    }
+
+    html {
+        font-size: 16px;
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        html.js-smooth-scroll {
+            scroll-behavior: smooth;
+        }
+    }
+
+    body {
+        min-height: 100vh;
+        background: var(--color-bg);
+        color: var(--color-text);
+        font-family: var(--font-sans);
+        font-size: var(--text-base);
+        line-height: 1.65;
+        display: flex;
+        flex-direction: column;
+    }
+
+    img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+    }
+
+    ul,
+    ol {
+        list-style: none;
+    }
+
+    a {
+        color: inherit;
+        text-decoration: none;
+        transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
+    }
+
+    a:hover {
+        color: var(--color-text-hover);
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+        font: inherit;
+    }
+
+    ::selection {
+        background: rgba(var(--color-accent-rgb), 0.14);
+        color: inherit;
+    }
+
+    /* Neutralize browser extension/in-app browser injected element (#line-proxy) to prevent Cumulative Layout Shift (CLS) */
+    #line-proxy {
+        position: absolute !important;
+        width: 0 !important;
+        height: 0 !important;
+        overflow: hidden !important;
+        pointer-events: none !important;
+        display: none !important;
+    }
+}
+
+@layer components {
+    .container {
+        width: 100%;
+        max-width: var(--max-width);
+        margin: 0 auto;
+        padding: 0 var(--layout-gutter);
+    }
+
+    .site-shell {
+        width: 100%;
+        max-width: var(--max-width);
+        margin: 0 auto;
+        padding: var(--content-top-offset) var(--layout-gutter) 4rem;
+    }
+
+    .site-main {
+        min-width: 0;
+    }
+
+    .site-panel {
+        border: 1px solid var(--color-border);
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+    }
+
+    .site-main {
+        padding-top: 0;
+    }
+
+    .card {
+        display: block;
+        padding: var(--card-padding-y) var(--card-padding-x);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-lg);
+        background: var(--color-bg-card);
+        transition: border-color var(--transition-base), transform var(--transition-base), background-color var(--transition-base), box-shadow var(--transition-base);
+    }
+
+    .card:hover {
+        border-color: var(--color-item-border-hover);
+        background: var(--color-bg-tertiary);
+        transform: none;
+        box-shadow: none;
+    }
+
+    .card--subtle {
+        box-shadow: none;
+    }
+
+    .tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        min-height: var(--tag-height);
+        padding: 0 var(--tag-padding-x);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-full);
+        background: var(--color-bg-tertiary);
+        color: var(--color-text-muted);
+        font-size: var(--tag-font-size);
+    }
+
+    .tag:hover {
+        border-color: var(--color-item-border-hover);
+        color: var(--color-text);
+    }
+
+    .label {
+        font-size: var(--module-label-size);
+        font-weight: 500;
+        letter-spacing: 0.04em;
+        color: var(--color-text-tertiary);
+    }
+
+    .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
+
+    @media (max-width: 1180px) and (min-width: 768px) {
+        .container {
+            padding: 0 1.25rem;
+        }
+
+        .site-shell {
+            padding: 1.5rem 1.25rem 3rem;
+        }
+    }
+
+    @media (max-width: 767px) {
+        :root {
+            --content-width: 100%;
+        }
+
+        .container {
+            padding: 0 0.75rem;
+        }
+
+        .site-shell {
+            padding: 1.2rem 0.75rem 2.5rem;
+        }
+    }
+}

@@ -1,0 +1,126 @@
+---
+import { siteHref } from "../../utils/site-path";
+import { postCount, ui } from "../../i18n";
+import Layout from "../../layouts/Layout.astro";
+import PageLead from "../../components/PageLead.astro";
+import SectionHeading from "../../components/SectionHeading.astro";
+import CardGrid from "../../components/CardGrid.astro";
+import { getAllPosts, getPostCategories } from "../../utils/posts";
+import { siteConfig } from "../../site.config";
+
+const allPosts = await getAllPosts();
+
+const categoryMap = new Map<string, typeof allPosts>();
+allPosts.forEach((post) => {
+    getPostCategories(post).forEach((cat) => {
+        if (!categoryMap.has(cat)) categoryMap.set(cat, []);
+        categoryMap.get(cat)!.push(post);
+    });
+});
+
+const categories = Array.from(categoryMap.entries())
+    .sort((a, b) => b[1].length - a[1].length)
+    .map(([name, posts]) => ({ name, count: posts.length, posts }));
+---
+
+<Layout
+    title={`${ui("文章分类", "Post categories")} - ${siteConfig.title}`}
+    description={ui(`共 ${categories.length} 个分类，${allPosts.length} 篇文章`, `${categories.length} ${categories.length === 1 ? "category" : "categories"} · ${postCount(allPosts.length)}`)}
+>
+    <div class="layout-page">
+        <PageLead
+            title={ui("文章分类", "Post categories")}
+            description={ui(`共 ${categories.length} 个分类，${allPosts.length} 篇文章`, `${categories.length} ${categories.length === 1 ? "category" : "categories"} · ${postCount(allPosts.length)}`)}
+        />
+
+        <section class="home-posts" aria-label={ui("文章分类", "Post categories")}>
+            <div class="filter-options">
+                <button class="filter-tag is-active" type="button" data-filter="all">
+                    {ui("全部", "All")} <span class="filter-tag__count">{allPosts.length}</span>
+                </button>
+                {categories.map((category) => (
+                    <button class="filter-tag" type="button" data-filter={category.name}>
+                        {category.name} <span class="filter-tag__count">{category.count}</span>
+                    </button>
+                ))}
+            </div>
+            <div class="filter-divider soft-divider" aria-hidden="true"></div>
+
+            <div class="category-list">
+                {categories.map((category) => (
+                    <section class="list-section" data-category={category.name}>
+                        <SectionHeading
+                            title={category.name}
+                            count={category.count}
+                            href={siteHref(`/categories/${category.name}`)}
+                        />
+                        <CardGrid posts={category.posts} />
+                    </section>
+                ))}
+            </div>
+        </section>
+    </div>
+</Layout>
+
+<script is:inline>
+    function initCategoryFilter() {
+        window.__catFilterController?.abort();
+        window.__catFilterController = new AbortController();
+        const signal = window.__catFilterController.signal;
+
+        const buttons = Array.from(document.querySelectorAll(".filter-tag"));
+        const list = document.querySelector(".category-list");
+        const sections = Array.from(document.querySelectorAll(".list-section[data-category]"));
+        if (!list || buttons.length === 0) return;
+
+        // 重放当前可见卡片的入场动画，保证每次切换胶囊效果一致
+        // （否则首个分类「工具」默认就显示着，点它时不经历"隐藏→显示"，动画不会触发）
+        function replayEntrance() {
+            const visible = [];
+            sections.forEach((section) => {
+                if (section.classList.contains("is-hidden")) return;
+                section.querySelectorAll(".home-card").forEach((card) => visible.push(card));
+            });
+            visible.forEach((card) => { card.style.animation = "none"; });
+            void list.offsetWidth; // 强制回流，清空动画状态
+            visible.forEach((card) => { card.style.animation = ""; });
+        }
+
+        function applyFilter(filter, animate) {
+            const isAll = !filter || filter === "all";
+            // 全部：展示每个分类的小标题；具体分类：隐藏小标题、展开该类全部文章
+            list.classList.toggle("is-filtered", !isAll);
+
+            let firstSeen = false;
+            sections.forEach((section) => {
+                const match = isAll || section.dataset.category === filter;
+                section.classList.toggle("is-hidden", !match);
+                // 首个可见分区去掉顶部分割线
+                const lead = match && !firstSeen;
+                section.classList.toggle("is-section-lead", lead);
+                if (lead) firstSeen = true;
+            });
+
+            if (animate) replayEntrance();
+        }
+
+        buttons.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                buttons.forEach((b) => b.classList.remove("is-active"));
+                btn.classList.add("is-active");
+                applyFilter(btn.getAttribute("data-filter"), true);
+            }, { signal });
+        });
+
+        const activeBtn = document.querySelector(".filter-tag.is-active");
+        // 首次不重放（让 CSS 的自然入场动画来跑），只做初始筛选
+        applyFilter(activeBtn?.getAttribute("data-filter") || "all", false);
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initCategoryFilter);
+    } else {
+        initCategoryFilter();
+    }
+    document.addEventListener("astro:page-load", initCategoryFilter);
+</script>

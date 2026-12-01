@@ -1,0 +1,35 @@
+---
+import { postCount, ui } from "../../i18n";
+import Layout from "../../layouts/Layout.astro";
+import PageLead from "../../components/PageLead.astro";
+import SectionHeading from "../../components/SectionHeading.astro";
+import CardGrid from "../../components/CardGrid.astro";
+import { getAllPosts, getPostCategories, groupPostsByYear } from "../../utils/posts";
+import { siteConfig } from "../../site.config";
+
+export async function getStaticPaths() {
+    const posts = await getAllPosts();
+    const categories = [...new Set(posts.flatMap((post) => getPostCategories(post)))];
+    return categories.map((category) => ({ params: { category }, props: { category } }));
+}
+
+const { category } = Astro.props;
+const allPosts = await getAllPosts();
+const posts = allPosts.filter((post) => getPostCategories(post).includes(category));
+const yearSections = groupPostsByYear(posts);
+
+const description = postCount(posts.length);
+const categoryTitle = ui(`分类：${category}`, `Category: ${category}`);
+---
+
+<Layout title={`${categoryTitle} - ${siteConfig.title}`} description={description}>
+    <div class="layout-page">
+        <PageLead title={categoryTitle} description={description} />
+        {yearSections.map((group) => (
+            <section class="list-section" data-year={group.year}>
+                <SectionHeading title={group.year} count={group.posts.length} />
+                <CardGrid posts={group.posts} />
+            </section>
+        ))}
+    </div>
+</Layout>

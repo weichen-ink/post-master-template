@@ -1,0 +1,131 @@
+@layer components {
+
+/* ====================================
+   Button
+   ==================================== */
+.directive-button,
+.directive-button:visited {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--button-padding-y) var(--button-padding-x);
+    border-radius: var(--button-radius);
+    font-weight: var(--button-font-weight);
+    font-size: var(--button-font-size);
+    text-decoration: none;
+    transition: border-color var(--transition-base), background-color var(--transition-base), color var(--transition-base);
+    cursor: pointer;
+    margin: 0.5rem 0.75rem 0.5rem 0;
+    line-height: 1.45;
+    border: 1px solid var(--button-border);
+    background: var(--button-bg);
+    color: var(--button-text);
+    box-shadow: none;
+}
+
+.prose .directive-button,
+.prose .directive-button:visited,
+.prose .directive-button:hover,
+.prose .directive-button:active {
+    text-decoration: none !important;
+}
+
+.prose .directive-button::after {
+    content: none !important;
+}
+
+.directive-button:hover {
+    background: var(--button-bg-hover);
+    border-color: var(--embed-border-hover);
+}
+
+.directive-button:active {
+    background: var(--button-bg-hover);
+}
+
+/* Color Variants */
+
+/* Green (Primary) */
+.directive-button.directive-button--primary,
+.directive-button.directive-button--green {
+    background: var(--button-green-bg);
+    color: var(--button-green-text);
+    border-color: var(--button-green-border);
+}
+
+.directive-button.directive-button--primary:hover,
+.directive-button.directive-button--green:hover {
+    background: var(--button-green-bg-hover);
+    border-color: var(--button-green-border-hover);
+    color: var(--button-green-text);
+}
+
+/* Blue */
+.directive-button.directive-button--blue {
+    background: var(--button-blue-bg);
+    color: var(--button-blue-text);
+    border-color: var(--button-blue-border);
+}
+
+.directive-button.directive-button--blue:hover {
+    background: var(--button-blue-bg-hover);
+    border-color: var(--button-blue-border-hover);
+    color: var(--button-blue-text);
+}
+
+/* Orange */
+.directive-button.directive-button--orange {
+    background: var(--button-orange-bg);
+    color: var(--button-orange-text);
+    border-color: var(--button-orange-border);
+}
+
+.directive-button.directive-button--orange:hover {
+    background: var(--button-orange-bg-hover);
+    border-color: var(--button-orange-border-hover);
+    color: var(--button-orange-text);
+}
+
+/* Purple */
+.directive-button.directive-button--purple {
+    background: var(--button-purple-bg);
+    color: var(--button-purple-text);
+    border-color: var(--button-purple-border);
+}
+
+.directive-button.directive-button--purple:hover {
+    background: var(--button-purple-bg-hover);
+    border-color: var(--button-purple-border-hover);
+    color: var(--button-purple-text);
+}
+
+/* Gray */
+.directive-button.directive-button--secondary,
+.directive-button.directive-button--gray {
+    background: var(--button-secondary-bg);
+    color: var(--color-text-secondary);
+    border-color: var(--button-border);
+}
+
+.directive-button.directive-button--secondary:hover,
+.directive-button.directive-button--gray:hover {
+    background: var(--button-secondary-bg-hover);
+    border-color: var(--color-item-border-hover);
+    color: var(--color-text);
+}
+
+.dark .directive-button--secondary,
+.dark .directive-button--gray {
+    background: var(--button-secondary-bg);
+    color: var(--color-text-secondary);
+    border-color: var(--button-border);
+}
+
+.dark .directive-button--secondary:hover,
+.dark .directive-button--gray:hover {
+    background: var(--button-secondary-bg-hover);
+    border-color: var(--button-secondary-border-hover);
+    color: var(--color-text);
+}
+
+}

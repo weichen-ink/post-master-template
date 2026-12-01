@@ -1,0 +1,19 @@
+# Build output
+dist/
+.astro/
+
+# Dependencies
+node_modules/
+
+# Derived media & build ledgers
+public/media/
+public/images/youtube/
+public/images/bilibili/
+scripts/.watermark-ledger.json
+
+# Environment & OS
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db

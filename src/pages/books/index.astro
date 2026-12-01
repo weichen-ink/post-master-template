@@ -1,0 +1,292 @@
+---
+import { ui } from "../../i18n";
+import Layout from "../../layouts/Layout.astro";
+import PageLead from "../../components/PageLead.astro";
+import BookCard from "../../components/books/BookCard.astro";
+import { siteConfig } from "../../site.config";
+import { getAllBooks } from "../../utils/books";
+
+// 获取并统一按创建时间倒序排（与全站文章排序完全对齐）
+const sortedBooks = await getAllBooks();
+
+// 统计各类数量
+const countReading = sortedBooks.filter((b) => b.data.status === "在读").length;
+const countWant = sortedBooks.filter((b) => b.data.status === "想看").length;
+const countRead = sortedBooks.filter((b) => b.data.status === "已读").length;
+---
+
+<Layout
+  title={`${ui("书架", "Bookshelf")} - ${siteConfig.title}`}
+  description={ui("在字里行间积攒向光而行的力量。", "Browse what I’m reading and what’s next.")}
+>
+  <div class="layout-page">
+    <PageLead 
+      title={ui("书架", "Bookshelf")} 
+      description={ui("在字里行间积攒向光而行的力量。", "Browse what I’m reading and what’s next.")}
+    />
+
+    <section class="home-posts books-section" aria-label={ui("书架列表", "Bookshelf list")}>
+      <!-- 统一分类模组 & 靠右紧凑搜索框 -->
+      <div class="filter-options books-toolbar">
+        <div class="books-filter-group" role="tablist" aria-label={ui("书目状态筛选", "Filter books by reading status")}>
+          <button 
+            class="filter-tag is-active" 
+            type="button" 
+            data-filter="在读"
+            role="tab"
+            aria-selected="true"
+          >
+            🌱 {ui("在看", "Reading")} <span class="filter-tag__count">{countReading}</span>
+          </button>
+
+          <button 
+            class="filter-tag" 
+            type="button" 
+            data-filter="想看"
+            role="tab"
+            aria-selected="false"
+          >
+            💭 {ui("想看", "Want to read")} <span class="filter-tag__count">{countWant}</span>
+          </button>
+
+          <button 
+            class="filter-tag" 
+            type="button" 
+            data-filter="已读"
+            role="tab"
+            aria-selected="false"
+          >
+            ✨ {ui("已读", "Finished")} <span class="filter-tag__count">{countRead}</span>
+          </button>
+        </div>
+
+        <!-- 快捷搜索框：右对齐、宽度收窄、与按钮同高 -->
+        <div class="books-search-box">
+          <svg class="books-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input 
+            type="search" 
+            id="books-search-input" 
+            class="books-search-input" 
+            placeholder={ui("搜索书名或作者…", "Search by title or author…")} 
+            autocomplete="off"
+          />
+        </div>
+      </div>
+
+      <!-- 全站统一渐隐分割线 -->
+      <div class="filter-divider soft-divider" aria-hidden="true"></div>
+
+      <!-- 图书网格陈列：每行最多 4 张卡片 -->
+      <div class="books-grid" id="books-grid">
+        {sortedBooks.map((book) => (
+          <BookCard 
+            book={book} 
+            style={book.data.status !== "在读" ? "display: none;" : undefined}
+          />
+        ))}
+      </div>
+
+      <!-- 空状态提示 -->
+      <div class="books-empty" id="books-empty" style="display: none;">
+        <p>{ui("暂无相关书目", "No matching books")}</p>
+      </div>
+    </section>
+  </div>
+</Layout>
+
+<style>
+  .books-section {
+    padding-bottom: 3rem;
+  }
+
+  .books-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    gap: 0.75rem;
+    margin: 0 0 var(--filter-chips-to-divider);
+    padding: 0;
+  }
+
+  .books-filter-group {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem 0.55rem;
+    flex-wrap: wrap;
+  }
+
+  /* 快捷搜索框：靠右对齐、宽度收窄、与全站胶囊完全同高度 */
+  .books-search-box {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 200px;
+    flex-shrink: 0;
+    margin-left: auto;
+  }
+
+  .books-search-icon {
+    position: absolute;
+    left: 0.8rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0.95rem;
+    height: 0.95rem;
+    color: var(--color-text-muted);
+    pointer-events: none;
+  }
+
+  .books-search-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: var(--chip-pad-y) 0.85rem var(--chip-pad-y) 2.1rem;
+    font-size: var(--chip-font-size);
+    line-height: 1.4;
+    background: transparent;
+    border: var(--chip-border-width) solid var(--color-border);
+    border-radius: var(--radius-full);
+    color: var(--color-text);
+    outline: none;
+    transition: border-color var(--transition-fast), color var(--transition-fast);
+  }
+
+  .books-search-input::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  .books-search-input:hover {
+    border-color: color-mix(in srgb, var(--color-accent) 40%, var(--color-border));
+  }
+
+  .books-search-input:focus {
+    border-color: rgba(var(--color-accent-rgb), 0.5);
+    box-shadow: 0 0 0 2px rgba(var(--color-accent-rgb), 0.1);
+  }
+
+  /* 图书网格：4列占满整行宽度，两端齐平无多余空隙 */
+  .books-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    width: 100%;
+    gap: 0.95rem;
+  }
+
+  @media (max-width: 680px) {
+    .books-toolbar {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.75rem;
+    }
+
+    .books-search-box {
+      width: 100%;
+      margin-left: 0;
+    }
+
+    .books-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .books-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.65rem;
+    }
+  }
+
+  .books-empty {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--color-text-muted);
+    font-size: 0.95rem;
+  }
+</style>
+
+<script>
+  function initBooksFilter() {
+    const toolbar = document.querySelector('.books-toolbar');
+    if (!toolbar) return;
+
+    const filterButtons = toolbar.querySelectorAll<HTMLButtonElement>('.filter-tag');
+    const searchInput = document.getElementById('books-search-input') as HTMLInputElement | null;
+    const cards = document.querySelectorAll<HTMLElement>('#books-grid .book-card');
+    const emptyNotice = document.getElementById('books-empty');
+
+    if (!cards.length) return;
+
+    let currentFilter = '在读';
+    const activeBtn = toolbar.querySelector<HTMLButtonElement>('.filter-tag.is-active');
+    if (activeBtn?.dataset.filter) {
+      currentFilter = activeBtn.dataset.filter;
+    }
+
+    let searchQuery = (searchInput?.value || '').trim().toLowerCase();
+
+    function applyFilter() {
+      let visibleCount = 0;
+
+      cards.forEach((card) => {
+        const status = card.dataset.status || '';
+        const title = (card.querySelector('.book-card__title')?.textContent || '').toLowerCase();
+        const subtitle = (card.querySelector('.book-card__subtitle')?.textContent || '').toLowerCase();
+        const author = (card.querySelector('.book-card__author')?.textContent || '').toLowerCase();
+
+        const matchFilter = status === currentFilter;
+        const matchSearch = !searchQuery || title.includes(searchQuery) || subtitle.includes(searchQuery) || author.includes(searchQuery);
+
+        if (matchFilter && matchSearch) {
+          card.style.display = '';
+          visibleCount++;
+        } else {
+          card.style.display = 'none';
+        }
+      });
+
+      if (emptyNotice) {
+        emptyNotice.style.display = visibleCount === 0 ? 'block' : 'none';
+      }
+    }
+
+    // 绑定过滤按钮点击事件（防止多次重复绑定）
+    filterButtons.forEach((btn) => {
+      if (btn.dataset.bound === 'true') return;
+      btn.dataset.bound = 'true';
+
+      btn.addEventListener('click', () => {
+        filterButtons.forEach((b) => {
+          b.classList.remove('is-active');
+          b.setAttribute('aria-selected', 'false');
+        });
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-selected', 'true');
+
+        currentFilter = btn.dataset.filter || '在读';
+        applyFilter();
+      });
+    });
+
+    if (searchInput && searchInput.dataset.bound !== 'true') {
+      searchInput.dataset.bound = 'true';
+      searchInput.addEventListener('input', () => {
+        searchQuery = (searchInput.value || '').trim().toLowerCase();
+        applyFilter();
+      });
+    }
+
+    // 执行初次过滤渲染
+    applyFilter();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initBooksFilter);
+  } else {
+    initBooksFilter();
+  }
+  document.addEventListener('astro:page-load', initBooksFilter);
+</script>

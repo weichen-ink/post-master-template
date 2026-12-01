@@ -1,0 +1,393 @@
+---
+import { ui } from "../i18n";
+/**
+ * Search.astro
+ * 站内搜索组件，基于 Pagefind 实现静态搜索
+ * 包含 UI 和 客户端逻辑
+ */
+import "../styles/components/search.css";
+---
+
+<dialog id="search-dialog">
+  <div class="search-backdrop" id="search-backdrop"></div>
+  <div class="search-container">
+    <div class="search-header">
+      <svg
+        class="search-icon"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+      >
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input
+        id="search-input"
+        type="text"
+        placeholder={ui("搜索文章…", "Search posts…")}
+        autocomplete="off"
+      />
+      <button id="close-search" aria-label={ui("关闭", "Close")}>
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+        >
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div class="search-body">
+      <div id="search-loading" class="search-message hidden">
+        <svg
+          class="spinner"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+        >
+          <path
+            d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"
+          ></path>
+        </svg>
+        {ui("正在搜索…", "Searching…")}
+      </div>
+      <ul id="search-results" role="listbox" aria-live="polite" aria-label={ui("搜索结果", "Search results")}></ul>
+      <div id="search-empty" class="search-message hidden">{ui("没有搜索结果", "No results found")}</div>
+      <div id="search-tip" class="search-message">{ui("输入关键词", "Enter a search term")}</div>
+    </div>
+
+    <div class="search-footer">
+      <div class="footer-item">
+        <kbd class="key">↵</kbd>
+        <span class="text">{ui("跳转", "Open")}</span>
+      </div>
+      <div class="footer-item">
+        <kbd class="key">↑↓</kbd>
+        <span class="text">{ui("选择", "Select")}</span>
+      </div>
+      <div class="footer-item">
+        <kbd class="key">Esc</kbd>
+        <span class="text">{ui("关闭", "Close")}</span>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  import { ui } from "../i18n";
+  import { siteHref, sitePath } from "../utils/site-path";
+  // Module-level variables (persist across transitions)
+  let pagefind: any = null;
+  let dialog: HTMLDialogElement | null = null;
+  let backdrop: HTMLElement | null = null;
+  let input: HTMLInputElement | null = null;
+  let resultsList: HTMLUListElement | null = null;
+  let loading: HTMLElement | null = null;
+  let empty: HTMLElement | null = null;
+  let tip: HTMLElement | null = null;
+  let closeBtn: HTMLElement | null = null;
+
+  // Debounce helper
+  function debounce(fn: Function, delay: number) {
+    let timeoutId: number;
+    return (...args: any[]) => {
+      window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(() => fn.apply(null, args), delay);
+    };
+  }
+
+  // Load Pagefind dynamically
+  async function loadPagefind() {
+    if (pagefind) return;
+    try {
+      pagefind = await import(/* @vite-ignore */ sitePath("/pagefind/pagefind.js"));
+      await pagefind.init();
+    } catch (e) {
+      console.warn(
+        "Pagefind not found. Search is only available in production build.",
+      );
+    }
+  }
+
+  // Open/Close logic
+  function openSearch() {
+    // Dynamic query to ensure we have the live elements
+    dialog = document.getElementById("search-dialog") as HTMLDialogElement;
+    input = document.getElementById("search-input") as HTMLInputElement;
+
+    if (!dialog || !input) return;
+
+    if (!dialog.open) {
+      dialog.showModal();
+      document.body.style.overflow = "hidden";
+      input.focus();
+      loadPagefind();
+    }
+  }
+
+  function closeSearch() {
+    if (!dialog)
+      dialog = document.getElementById("search-dialog") as HTMLDialogElement;
+    if (dialog && dialog.open) {
+      dialog.close();
+      document.body.style.overflow = "";
+    }
+    if (input) input.value = "";
+    clearResults();
+  }
+
+  function clearResults() {
+    if (resultsList) resultsList.innerHTML = "";
+    loading?.classList.add("hidden");
+    empty?.classList.add("hidden");
+    tip?.classList.remove("hidden");
+  }
+
+  function normalizeSearchText(value: string) {
+    return value.normalize("NFKC").toLowerCase().trim();
+  }
+
+  function escapeHtml(value: string) {
+    return value
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function escapeRegExp(value: string) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function getHighlightTerms(query: string) {
+    const normalized = normalizeSearchText(query);
+    if (!normalized) return [];
+
+    const terms = normalized
+      .split(/\s+/)
+      .map((term) => term.trim())
+      .filter(Boolean);
+
+    if (terms.length === 0) return [];
+    if (terms.length === 1) return terms;
+
+    return Array.from(new Set([normalized, ...terms])).sort((a, b) => b.length - a.length);
+  }
+
+  function highlightTitle(title: string, query: string) {
+    const safeTitle = escapeHtml(title);
+    const terms = getHighlightTerms(query);
+    if (terms.length === 0) return safeTitle;
+
+    const pattern = new RegExp(`(${terms.map(escapeRegExp).join("|")})`, "gi");
+    return safeTitle.replace(pattern, "<mark>$1</mark>");
+  }
+
+  function getTitleMatchRank(title: string, query: string) {
+    const normalizedTitle = normalizeSearchText(title);
+    const normalizedQuery = normalizeSearchText(query);
+    if (!normalizedTitle || !normalizedQuery) return 3;
+
+    if (normalizedTitle === normalizedQuery) return 0;
+    if (normalizedTitle.startsWith(normalizedQuery)) return 1;
+    if (normalizedTitle.includes(normalizedQuery)) return 2;
+    return 3;
+  }
+
+  // Search Logic
+  const handleSearch = debounce(async (query: string) => {
+    if (!query.trim()) {
+      clearResults();
+      tip?.classList.remove("hidden");
+      return;
+    }
+
+    if (!pagefind) {
+      if (empty && tip) {
+        empty.textContent = ui("完成构建后即可搜索", "Search is available after a site build.");
+        empty.classList.remove("hidden");
+        tip.classList.add("hidden");
+      }
+      return;
+    }
+
+    loading?.classList.remove("hidden");
+    tip?.classList.add("hidden");
+    empty?.classList.add("hidden");
+    if (resultsList) resultsList.innerHTML = "";
+
+    const search = await pagefind.search(query);
+
+    // Stale result check: If the user cleared the input or typed something else during search, discard the results
+    if (!input || input.value.trim() !== query.trim()) {
+      return;
+    }
+
+    const rankedResults = await Promise.all(
+      search.results.slice(0, 12).map(async (r: any, index: number) => ({
+        index,
+        data: await r.data(),
+      })),
+    );
+    const data = rankedResults
+      .sort((a, b) => {
+        const aRank = getTitleMatchRank(a.data.meta.title || "", query);
+        const bRank = getTitleMatchRank(b.data.meta.title || "", query);
+        if (aRank !== bRank) return aRank - bRank;
+        return a.index - b.index;
+      })
+      .slice(0, 5)
+      .map((item) => item.data);
+
+    loading?.classList.add("hidden");
+
+    if (data.length === 0) {
+      empty?.classList.remove("hidden");
+    } else {
+      renderResults(data);
+    }
+  }, 300);
+
+  function renderResults(results: any[]) {
+    if (!resultsList) return;
+    resultsList.innerHTML = results
+      .map(
+        (r, index) => {
+          // Fix for Pagefind tokenization highlighting bug where spaces get caught inside the <mark> tag
+          const cleanExcerpt = r.excerpt
+            .replace(/(\s+)<\/mark>/g, '</mark>$1')
+            .replace(/<mark>(\s+)/g, '$1<mark>');
+            
+          // Astro statically builds files as .html or /index.html. Pagefind indexes those raw paths.
+          // We must strip these suffixes so they match Astro's clean client-side routing.
+          let cleanUrl = r.url.replace(/\/index\.html$/, '').replace(/\.html$/, '');
+          
+          // Normalize the index path before applying the deployment's route style.
+          if (cleanUrl.length > 1 && cleanUrl.endsWith('/')) {
+            cleanUrl = cleanUrl.slice(0, -1);
+          }
+          cleanUrl = siteHref(cleanUrl || "/");
+            
+          return `
+      <li class="result-item" role="option">
+        <a href="${cleanUrl}">
+          <div class="result-title">${highlightTitle(r.meta?.title || ui("无标题", "Untitled"), input?.value || "")}</div>
+          <div class="result-excerpt">${cleanExcerpt}</div>
+        </a>
+      </li>
+    `})
+      .join("");
+  }
+
+  // Initialization function (Runs on every page load)
+  function initSearch() {
+    dialog = document.getElementById("search-dialog") as HTMLDialogElement;
+    backdrop = document.getElementById("search-backdrop");
+    input = document.getElementById("search-input") as HTMLInputElement;
+    resultsList = document.getElementById("search-results") as HTMLUListElement;
+    loading = document.getElementById("search-loading");
+    empty = document.getElementById("search-empty");
+    tip = document.getElementById("search-tip");
+    closeBtn = document.getElementById("close-search");
+
+    if (!dialog) return;
+
+    // Attach Element Event Listeners
+    backdrop?.addEventListener("click", closeSearch);
+    closeBtn?.addEventListener("click", closeSearch);
+
+    // Robust backdrop click
+    dialog.addEventListener("click", (e) => {
+      if (e.target === dialog) closeSearch();
+    });
+
+    dialog.addEventListener("close", () => {
+      document.body.style.overflow = "";
+    });
+
+    input?.addEventListener("input", (e) => {
+      handleSearch((e.target as HTMLInputElement).value);
+    });
+
+    // Keyboard Navigation for Search Results (Up/Down/Enter)
+    dialog.addEventListener("keydown", (e) => {
+      if (!dialog?.open || !resultsList) return;
+
+      const links = Array.from(resultsList.querySelectorAll<HTMLAnchorElement>("a"));
+      if (links.length === 0) return;
+
+      const active = document.activeElement;
+
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (active === input) {
+          links[0].focus();
+        } else {
+          const index = links.indexOf(active as HTMLAnchorElement);
+          if (index >= 0 && index < links.length - 1) {
+            links[index + 1].focus();
+          } else if (index === links.length - 1) {
+            links[0].focus(); // Loop back to start
+          }
+        }
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        const index = links.indexOf(active as HTMLAnchorElement);
+        if (index === 0) {
+          input?.focus();
+        } else if (index > 0) {
+          links[index - 1].focus();
+        }
+      } else if (e.key === "Enter") {
+        // If typing in the input box and hit Enter, instantly jump to the first result
+        if (active === input) {
+          e.preventDefault();
+          window.location.href = links[0].href;
+        }
+      }
+    });
+  }
+
+  // Initialize on load
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initSearch);
+  } else {
+    initSearch();
+  }
+  document.addEventListener("astro:page-load", initSearch);
+
+  // Global Listeners (Run once)
+  if (typeof window !== "undefined") {
+    window.addEventListener("open-search", openSearch);
+
+    window.addEventListener("keydown", (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+        e.preventDefault();
+        if (dialog?.open) closeSearch();
+        else openSearch();
+      }
+      if (
+        e.key === "/" &&
+        dialog &&
+        !dialog.open &&
+        document.activeElement?.tagName !== "INPUT" &&
+        document.activeElement?.tagName !== "TEXTAREA"
+      ) {
+        e.preventDefault();
+        openSearch();
+      }
+    });
+  }
+</script>

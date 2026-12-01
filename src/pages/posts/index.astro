@@ -1,0 +1,23 @@
+---
+import { postCount, ui } from "../../i18n";
+import Layout from "../../layouts/Layout.astro";
+import PageLead from "../../components/PageLead.astro";
+import PostFilterList from "../../components/PostFilterList.astro";
+import { getAllPosts } from "../../utils/posts";
+import { siteConfig } from "../../site.config";
+
+// getAllPosts 已按发布时间倒序
+const posts = await getAllPosts();
+const defaultFilter =
+    siteConfig.content.homeDefaultView === "recommended" ? "recommended" : "latest";
+---
+
+<Layout
+    title={`${ui("文章", "Posts")} - ${siteConfig.title}`}
+    description={postCount(posts.length)}
+>
+    <div class="layout-page">
+        <PageLead title={ui("全部文章", "All posts")} description={postCount(posts.length)} />
+        <PostFilterList posts={posts} defaultFilter={defaultFilter} groupByYear={true} />
+    </div>
+</Layout>

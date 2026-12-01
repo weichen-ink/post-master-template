@@ -1,0 +1,391 @@
+---
+import { ui } from "../../i18n";
+import { sitePath } from "../../utils/site-path";
+import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+import { resolveAsset } from "../../utils/assets";
+import { formatBookDate, getBookTitle } from "../../utils/books";
+import { siteConfig } from "../../site.config";
+import MetaIcon from "../MetaIcon.astro";
+
+interface Props {
+  book: CollectionEntry<"books">;
+}
+
+const { book } = Astro.props;
+
+const title = getBookTitle(book);
+const subtitle = book.data.subtitle;
+const rawAuthor = book.data.author || "";
+const author = rawAuthor.replace(/^["']|["']$/g, "").trim();
+
+// 描述字段：只读取 description，直接展示，不加任何前缀
+const rawDesc = book.data.description || "";
+const description = typeof rawDesc === "string" ? rawDesc.trim() : "";
+
+const status = book.data.status || "想看";
+const completionStr = formatBookDate(book.data.completion_date);
+
+// 状态与完成日期展示逻辑：
+// 1. 想看 / 在看：保留原样（💭 想看 / 🌱 在看）
+// 2. 已读（读完了）：格式化为「✨ 2026.06.15 首次读完」
+const isCompleted = status === "已读";
+let statusEmoji = "📖";
+let statusText = status;
+
+if (isCompleted) {
+  statusEmoji = "✨";
+  statusText = completionStr ? ui(`${completionStr} 首次读完`, `First finished ${completionStr}`) : ui("首次读完", "Finished");
+} else if (status === "在看" || status === "在读") {
+  statusEmoji = "🌱";
+  statusText = ui("在看", "Reading");
+} else if (status === "想看") {
+  statusEmoji = "💭";
+  statusText = ui("想看", "Want to read");
+}
+
+// 规范评级：统一带冒号「评级：⭐⭐⭐⭐」
+let rawRating = typeof book.data.rating === "string" ? book.data.rating.trim() : "";
+let ratingDisplay = "";
+if (rawRating && (rawRating.includes("⭐") || rawRating.includes("★"))) {
+  ratingDisplay = ui(`评级 ${rawRating}`, `Rating ${rawRating}`);
+} else if (rawRating && /^\d+(\.\d+)?$/.test(rawRating)) {
+  const num = Math.round(Number(rawRating));
+  ratingDisplay = ui("评级", "Rating") + " " + "⭐".repeat(Math.max(1, Math.min(5, num)));
+}
+
+// 评论与阅读量统计配置
+const commentsConfig = siteConfig.integrations?.comments;
+const showArtalkStats =
+  commentsConfig?.enabled &&
+  commentsConfig.provider === "artalk" &&
+  Boolean(commentsConfig.server && commentsConfig.site);
+
+const rawCover = book.data.cover;
+const resolvedCover = resolveAsset(rawCover);
+const isImageObj = resolvedCover && typeof resolvedCover === "object" && "src" in resolvedCover;
+const isStringCover = typeof resolvedCover === "string" && resolvedCover.length > 0;
+const hasCover = Boolean(isImageObj || isStringCover);
+
+// 提取真实纵横比，在 SSR 期直接写入 style="aspect-ratio: ...;"，浏览器首屏渲染即刻确定盒子宽度，彻底消除跳动
+const coverWidth = isImageObj ? (resolvedCover as any).width : 300;
+const coverHeight = isImageObj ? (resolvedCover as any).height : 420;
+const coverAspectStyle = `aspect-ratio: ${coverWidth} / ${coverHeight};`;
+---
+
+<aside class:list={["book-meta-card", "not-prose", { "has-no-cover": !hasCover }]} aria-label={ui("书籍档案", "Book details")}>
+  {hasCover && (
+    <div class="book-meta-card__thumb" style={coverAspectStyle}>
+      {isImageObj ? (
+        <Image
+          src={resolvedCover as any}
+          alt={title}
+          width={coverWidth}
+          height={coverHeight}
+          class="book-meta-card__img"
+          loading="eager"
+          decoding="sync"
+        />
+      ) : (
+        <img
+          src={sitePath(resolvedCover as string)}
+          alt={title}
+          class="book-meta-card__img"
+          loading="eager"
+          decoding="sync"
+          style={coverAspectStyle}
+        />
+      )}
+    </div>
+  )}
+
+  <div class="book-meta-card__body">
+    <!-- 主体：书名与副标题合并行、作者、描述 -->
+    <div class="book-meta-card__main">
+      <div class="book-meta-card__header-line">
+        <h1 class="book-meta-card__title" data-pagefind-meta="title" title={title}>{title}</h1>
+        {subtitle && (
+          <span class="book-meta-card__subtitle" title={subtitle}>
+            <span class="book-meta-card__subtitle-sep" aria-hidden="true">·</span>
+            {subtitle}
+          </span>
+        )}
+      </div>
+
+      {author && (
+        <div class="book-meta-card__author" title={author}>{author}</div>
+      )}
+
+      {description && (
+        <p class="book-meta-card__desc" title={description}>{description}</p>
+      )}
+    </div>
+
+    <!-- 底部：自然流畅的底栏（左侧：状态、评级；右侧：阅读与评论数） -->
+    <div class="book-meta-card__footer">
+      <div class="book-meta-card__footer-left">
+        <span class="book-meta-card__meta-item is-status">
+          <span class="book-meta-card__status-emoji" aria-hidden="true">{statusEmoji}</span>
+          <span>{statusText}</span>
+        </span>
+
+        {ratingDisplay && (
+          <>
+            <span class="book-meta-card__sep" aria-hidden="true">｜</span>
+            <span class="book-meta-card__meta-item is-rating">{ratingDisplay}</span>
+          </>
+        )}
+      </div>
+
+      {showArtalkStats && (
+        <div class="book-meta-card__footer-right">
+          <span class="book-meta-card__meta-item is-stat is-hidden" data-post-pv-wrap aria-label={ui("访问量", "Views")}>
+            <MetaIcon name="eye" />
+            <span data-post-pv-count></span>
+          </span>
+          <span class="book-meta-card__meta-item is-stat is-hidden" data-post-comment-wrap aria-label={ui("评论数", "Comments")}>
+            <MetaIcon name="comment" />
+            <span data-post-comment-count></span>
+          </span>
+        </div>
+      )}
+    </div>
+  </div>
+</aside>
+
+<style>
+  .book-meta-card {
+    position: relative;
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    margin: 0.5rem 0 2rem;
+    background: var(--embed-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--embed-radius);
+    overflow: hidden;
+    height: 200px;
+    box-shadow: var(--shadow-soft);
+  }
+
+  .book-meta-card.has-no-cover {
+    display: block;
+    height: auto;
+    min-height: auto;
+  }
+
+  /* ──────────────── 左侧封面（最高200px，宽度根据原图比例自适应，零裁切） ──────────────── */
+  .book-meta-card__thumb {
+    position: relative;
+    flex: 0 0 auto;
+    height: 100%;
+    max-height: 200px;
+    overflow: hidden;
+    border-right: 1px solid var(--color-border);
+    background: var(--color-bg-secondary);
+  }
+
+  .book-meta-card__img {
+    width: 100%;
+    height: 100%;
+    max-height: 200px;
+    object-fit: contain;
+    object-position: center;
+    display: block;
+    margin: 0;
+  }
+
+  /* ──────────────── 右侧主体文字排版（舒适大气，层级分明） ──────────────── */
+  .book-meta-card__body {
+    flex: 1 1 0%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0.95rem 1.35rem;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .book-meta-card__main {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* 书名与副标题合并同行 */
+  .book-meta-card__header-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4rem 0.55rem;
+    margin-bottom: 0.25rem;
+    min-width: 0;
+  }
+
+  /* 主书名（作为页面主标题 h1） */
+  .book-meta-card__title {
+    font-size: 1.15rem;
+    font-weight: 700;
+    line-height: 1.32;
+    color: var(--color-text);
+    margin: 0;
+    letter-spacing: -0.01em;
+  }
+
+  /* 副标题 */
+  .book-meta-card__subtitle {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    font-size: 0.88rem;
+    font-weight: 400;
+    line-height: 1.35;
+    color: var(--color-text-secondary);
+  }
+
+  .book-meta-card__subtitle-sep {
+    color: var(--color-text-muted);
+    opacity: 0.6;
+    font-size: 0.85em;
+    user-select: none;
+  }
+
+  /* 作者（弱对比中灰） */
+  .book-meta-card__author {
+    font-size: 0.84rem;
+    line-height: 1.35;
+    color: var(--color-text-muted);
+    margin: 0.15rem 0 0 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 描述段落（限制3行，呼吸感充裕） */
+  .book-meta-card__desc {
+    font-size: 0.86rem;
+    line-height: 1.55;
+    color: var(--color-text-secondary);
+    margin: 0.5rem 0 0 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    word-break: break-word;
+  }
+
+  /* ──────────────── 底部单行元信息（状态、评级、阅读/评论数） ──────────────── */
+  .book-meta-card__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 0.55rem;
+    border-top: 1px solid var(--embed-divider);
+    font-size: 0.80rem;
+    color: var(--color-text-muted);
+    font-weight: 400;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .book-meta-card__footer-left,
+  .book-meta-card__footer-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .book-meta-card__footer-right {
+    flex-shrink: 0;
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .book-meta-card__meta-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    color: var(--color-text-muted);
+    font-weight: 400;
+  }
+
+  .book-meta-card__footer-right .book-meta-card__meta-item {
+    font-size: 0.78rem;
+    gap: 4px;
+  }
+
+  .book-meta-card__footer-right :global(svg) {
+    width: 0.84rem;
+    height: 0.84rem;
+    stroke: currentColor;
+    fill: none;
+    opacity: 0.65;
+  }
+
+  .book-meta-card__status-emoji {
+    font-size: 0.95em;
+    line-height: 1;
+  }
+
+  .book-meta-card__sep {
+    color: var(--color-text-muted);
+    opacity: 0.45;
+    font-size: 0.72rem;
+    user-select: none;
+    margin: 0 1px;
+  }
+
+  @media (max-width: 640px) {
+    .book-meta-card {
+      height: auto;
+      min-height: 140px;
+      margin: 0.25rem 0 1.5rem;
+    }
+
+    .book-meta-card__thumb {
+      height: auto;
+      max-height: 150px;
+      aspect-ratio: auto;
+    }
+
+    .book-meta-card__img {
+      max-height: 150px;
+      width: auto;
+    }
+
+    .book-meta-card__body {
+      padding: 0.75rem 0.95rem;
+    }
+
+    .book-meta-card__title {
+      font-size: 1.05rem;
+    }
+
+    .book-meta-card__subtitle {
+      font-size: 0.82rem;
+    }
+
+    .book-meta-card__desc {
+      font-size: 0.82rem;
+      margin-top: 0.35rem;
+      -webkit-line-clamp: 2;
+    }
+
+    .book-meta-card__footer {
+      font-size: 0.74rem;
+      padding-top: 0.45rem;
+      gap: 6px;
+    }
+
+    .book-meta-card__footer-right {
+      gap: 8px;
+    }
+  }
+</style>

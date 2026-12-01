@@ -1,0 +1,10 @@
+@layer components {
+    img.is-previewable {
+        cursor: zoom-in;
+    }
+
+    img.is-previewable:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: 4px;
+    }
+}

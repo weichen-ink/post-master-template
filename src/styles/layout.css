@@ -1,0 +1,23 @@
+/* ════════════════════════════════════════════════════════════════
+ * 页面外壳样式入口（barrel）
+ *
+ * 原本是一个 ~2300 行的单文件，已按关注点拆分到 ./layout/*。
+ * 每个分片各自包裹在 `@layer components {}` 中，合并后仍属同一
+ * `components` 层；@import 顺序 == 原文件内规则顺序，级联完全不变。
+ *
+ * ⚠️ 顺序敏感：_home / _components 是「第二个 @layer」覆盖层，
+ *    必须排在 block1（topbar→responsive）之后，靠源码顺序覆盖基础样式。
+ *    调整顺序或在分片间挪规则前，务必确认不会破坏级联。
+ * ════════════════════════════════════════════════════════════════ */
+
+/* block1：基础样式 */
+@import "./layout/_topbar.css";
+@import "./layout/_article.css";
+@import "./layout/_lists.css";
+@import "./layout/_footer.css";
+@import "./layout/_error.css";
+@import "./layout/_responsive.css";
+
+/* block2：首页 & 桌面端覆盖层（顺序在 block1 之后） */
+@import "./layout/_home.css";
+@import "./layout/_components.css";

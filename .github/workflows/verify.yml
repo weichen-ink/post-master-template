@@ -1,0 +1,51 @@
+name: Verify site build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - target: root
+            base: /
+            pages: 'false'
+          - target: github-pages
+            base: /garden
+            pages: 'true'
+    name: Build (${{ matrix.target }})
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+        env:
+          SITE_URL: https://example.com
+          BASE_PATH: ${{ matrix.base }}
+          POST_MASTER_GITHUB_PAGES: ${{ matrix.pages }}
+      - name: Verify published files
+        env:
+          BASE_PATH: ${{ matrix.base }}
+        run: |
+          test -s dist/index.html
+          test -s dist/rss.xml
+          test -s dist/pagefind/pagefind.js
+          if [ "$BASE_PATH" = /garden ]; then
+            test -s dist/posts/index.html
+            grep -Fq /garden/favicon.svg dist/index.html
+          else
+            test -s dist/posts.html
+          fi

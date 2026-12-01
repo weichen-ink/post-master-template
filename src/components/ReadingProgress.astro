@@ -1,0 +1,64 @@
+---
+/**
+ * ReadingProgress - 阅读进度条组件
+ * 显示在页面顶部，随滚动更新
+ */
+import "../styles/components/reading-progress.css";
+---
+
+<div class="reading-progress" id="reading-progress">
+    <div class="reading-progress-bar" id="reading-progress-bar"></div>
+</div>
+
+<script>
+    function initReadingProgress() {
+        const progressBar = document.getElementById("reading-progress-bar");
+        const progressContainer = document.getElementById("reading-progress");
+
+        if (!progressBar || !progressContainer) return;
+        const bar = progressBar;
+        const container = progressContainer;
+
+        function updateProgress() {
+            // 只要页面包含正文内容区域（文章详情页及首页文章视图），且具备可滚动高度即启用阅读进度条
+            const hasArticleContent = Boolean(document.querySelector(".article-main"));
+            if (!hasArticleContent) {
+                container.style.opacity = "0";
+                return;
+            }
+
+            const scrollTop = window.scrollY;
+            const docHeight =
+                document.documentElement.scrollHeight - window.innerHeight;
+
+            if (docHeight <= 50) {
+                container.style.opacity = "0";
+                return;
+            }
+
+            const progress = Math.min((scrollTop / docHeight) * 100, 100);
+            bar.style.width = `${progress}%`;
+
+            // 只要开始向下滚动即优雅显现
+            container.style.opacity = scrollTop > 20 ? "1" : "0";
+        }
+
+        // 先移除上一页遗留的处理器，避免 View Transitions 切换时监听累积
+        if (window.__readingProgressHandler) {
+            window.removeEventListener("scroll", window.__readingProgressHandler);
+        }
+        window.__readingProgressHandler = updateProgress;
+        window.addEventListener("scroll", updateProgress, { passive: true });
+        updateProgress(); // 初始化
+    }
+
+    // 页面加载和路由切换时初始化
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initReadingProgress);
+    } else {
+        initReadingProgress();
+    }
+
+    // Astro View Transitions 支持
+    document.addEventListener("astro:page-load", initReadingProgress);
+</script>

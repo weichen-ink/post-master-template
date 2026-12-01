@@ -1,0 +1,8 @@
+# Standard Feed & Home Redirects
+/index.xml /rss.xml 301
+/feed /rss.xml 301
+/feed/ /rss.xml 301
+/首页 / 301
+/首页/ / 301
+/posts/首页 / 301
+/posts/首页/ / 301

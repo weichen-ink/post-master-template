@@ -1,0 +1,259 @@
+---
+import { siteHref, sitePath } from "../utils/site-path";
+import { navLabel, ui } from "../i18n";
+import { siteConfig } from "../site.config";
+import { getActiveNavLink } from "../utils/navigation";
+import { resolveAsset } from "../utils/assets";
+import { Image } from "astro:assets";
+import { isImageMetadata } from "../utils/image";
+
+const links = siteConfig.navigation.header;
+const base = import.meta.env.BASE_URL;
+const activeLink = getActiveNavLink(Astro.url.pathname, links, base);
+
+const logoAsset = resolveAsset(siteConfig.branding.logo);
+---
+
+<header class="topbar">
+    <div class="container topbar__inner">
+        <a href={siteHref("/")} class="topbar__brand" aria-label={siteConfig.title}>
+            {logoAsset ? (
+                isImageMetadata(logoAsset) ? (
+                    <Image src={logoAsset} alt={siteConfig.title} class="topbar__logo" height={56} loading="eager" fetchpriority="high" />
+                ) : (
+                    <img src={sitePath(logoAsset)} alt={siteConfig.title} class="topbar__logo" height="28" loading="eager" fetchpriority="high" />
+                )
+            ) : (
+                <span class="topbar__title">{siteConfig.title}</span>
+            )}
+        </a>
+
+        <div class="topbar__end">
+            <nav class="topbar__nav" id="topbar-nav" aria-label={ui("全局导航", "Main navigation")}>
+                {links.map((item) => (
+                    <a
+                        href={siteHref(item.href)}
+                        aria-current={activeLink?.item === item ? activeLink?.current : undefined}
+                        class:list={["topbar__link", { "is-active": activeLink?.item === item }]}
+                    >
+                        {navLabel(item.href, item.label)}
+                    </a>
+                ))}
+            </nav>
+
+            <button id="search-button" class="topbar__search topbar__icon" type="button" aria-label={ui("搜索", "Search")}>
+                <span>{ui("搜索", "Search")}</span>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="10.8" cy="10.8" r="6.3"></circle>
+                    <path d="m15.4 15.4 4.1 4.1"></path>
+                </svg>
+            </button>
+
+            <button
+                id="theme-toggle"
+                class="theme-toggle-switch topbar__icon"
+                type="button"
+                aria-label={ui("切换主题", "Toggle theme")}
+                aria-pressed="false"
+            >
+                <span class="icon-wrapper sun-icon" aria-hidden="true">
+                    <svg
+                        class="icon-sun"
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </span>
+                <span class="icon-wrapper moon-icon" aria-hidden="true">
+                    <svg
+                        class="icon-moon"
+                        width="12"
+                        height="12"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="1.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    >
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                </span>
+            </button>
+            
+            <!-- 移动端汉堡菜单按钮 -->
+            <button
+                id="mobile-menu-btn"
+                class="topbar__menu"
+                type="button"
+                aria-label={ui("打开菜单", "Open menu")}
+                aria-expanded="false"
+                aria-controls="mobile-nav-drawer"
+            >
+                <svg class="icon-hamburger" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <line x1="4" y1="6" x2="20" y2="6"></line>
+                    <line x1="4" y1="12" x2="20" y2="12"></line>
+                    <line x1="4" y1="18" x2="20" y2="18"></line>
+                </svg>
+                <svg class="icon-close" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- 移动端下拉导航抽屉 -->
+    <div id="mobile-nav-drawer" class="topbar__drawer" aria-hidden="true" hidden>
+        <nav class="topbar__drawer-nav" aria-label={ui("移动端导航", "Mobile navigation")}>
+            {links.map((item) => (
+                <a
+                    href={siteHref(item.href)}
+                    aria-current={activeLink?.item === item ? activeLink?.current : undefined}
+                    class:list={["topbar__drawer-link", { "is-active": activeLink?.item === item }]}
+                >
+                    {navLabel(item.href, item.label)}
+                </a>
+            ))}
+        </nav>
+    </div>
+</header>
+
+<script is:inline define:vars={{ openMenuLabel: ui("打开菜单", "Open menu"), closeMenuLabel: ui("关闭菜单", "Close menu") }}>
+    // ── 搜索按钮 ──
+    function initHeaderSearch() {
+        const searchButton = document.getElementById("search-button");
+        if (!searchButton) return;
+        if (searchButton.dataset.searchReady === "true") return;
+
+        searchButton.dataset.searchReady = "true";
+        searchButton.addEventListener("click", () => {
+            window.dispatchEvent(new Event("open-search"));
+        });
+    }
+
+    // ── 主题切换 aria-pressed ──
+    function syncThemeAria() {
+        const btn = document.getElementById("theme-toggle");
+        if (!btn) return;
+        const isDark = document.documentElement.classList.contains("dark");
+        btn.setAttribute("aria-pressed", isDark ? "true" : "false");
+    }
+
+    // ── 移动端汉堡菜单 ──
+    function initMobileMenu() {
+        const btn = document.getElementById("mobile-menu-btn");
+        const drawer = document.getElementById("mobile-nav-drawer");
+        if (!btn || !drawer) return;
+        if (btn.dataset.mobileMenuReady === "true") return;
+        btn.dataset.mobileMenuReady = "true";
+
+        function openMenu() {
+            drawer.removeAttribute("hidden");
+            drawer.classList.add("is-open");
+            drawer.setAttribute("aria-hidden", "false");
+            btn.setAttribute("aria-expanded", "true");
+            btn.setAttribute("aria-label", closeMenuLabel);
+            document.addEventListener("click", closeOnOutside, { capture: true });
+            document.addEventListener("keydown", closeOnEsc);
+            document.addEventListener("astro:before-swap", closeMenu);
+            window.addEventListener("resize", closeIfHidden);
+            (drawer.querySelector("a[aria-current]") || drawer.querySelector("a"))?.focus();
+        }
+
+        function closeMenu() {
+            drawer.classList.remove("is-open");
+            drawer.setAttribute("hidden", "");
+            drawer.setAttribute("aria-hidden", "true");
+            btn.setAttribute("aria-expanded", "false");
+            btn.setAttribute("aria-label", openMenuLabel);
+            document.removeEventListener("click", closeOnOutside, { capture: true });
+            document.removeEventListener("keydown", closeOnEsc);
+            document.removeEventListener("astro:before-swap", closeMenu);
+            window.removeEventListener("resize", closeIfHidden);
+        }
+
+        function closeOnOutside(e) {
+            if (!btn.contains(e.target) && !drawer.contains(e.target)) {
+                closeMenu();
+            }
+        }
+
+        function closeOnEsc(e) {
+            if (e.key !== "Escape") return;
+            closeMenu();
+            btn.focus();
+        }
+
+        function closeIfHidden() {
+            if (!btn.getClientRects().length) closeMenu();
+        }
+
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const isOpen = btn.getAttribute("aria-expanded") === "true";
+            isOpen ? closeMenu() : openMenu();
+        });
+
+        // 点击抽屉内链接后关闭
+        drawer.querySelectorAll("a").forEach((link) => {
+            link.addEventListener("click", closeMenu);
+        });
+    }
+
+    function initTopbarScroll() {
+        const topbar = document.querySelector(".topbar");
+        if (!topbar) return;
+        if (window.__topbarScrollHandler) {
+            window.removeEventListener("scroll", window.__topbarScrollHandler);
+        }
+        window.__topbarScrollHandler = () => {
+            if (window.scrollY > 10) {
+                topbar.classList.add("is-scrolled");
+            } else {
+                topbar.classList.remove("is-scrolled");
+            }
+        };
+        window.addEventListener("scroll", window.__topbarScrollHandler, { passive: true });
+        window.__topbarScrollHandler();
+    }
+ 
+    function initHeader() {
+        initHeaderSearch();
+        syncThemeAria();
+        initMobileMenu();
+        initTopbarScroll();
+ 
+        // 监听主题变化以同步 aria-pressed（只建一次，避免每次路由切换累积 observer）
+        if (!window.__themeAriaObserver) {
+            window.__themeAriaObserver = new MutationObserver(syncThemeAria);
+            window.__themeAriaObserver.observe(document.documentElement, {
+                attributes: true,
+                attributeFilter: ["class"],
+            });
+        }
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initHeader);
+    } else {
+        initHeader();
+    }
+
+    document.addEventListener("astro:page-load", initHeader);
+</script>

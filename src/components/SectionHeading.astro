@@ -1,0 +1,35 @@
+---
+import { ui } from "../i18n";
+/**
+ * SectionHeading —— 分区标题的唯一来源（分类标题 / 年份标题共用）。
+ * 始终是一个块级标题，置于 `.list-section` 内、`.card-grid` 之上。
+ */
+interface Props {
+    title: string | number;
+    /** 篇数（不传则不显示）*/
+    count?: number;
+    /** 标题链接（分类标题用）*/
+    href?: string;
+    /** 「查看全部」链接（不传则不显示该动作）*/
+    actionHref?: string;
+    actionLabel?: string;
+}
+
+const {
+    title,
+    count,
+    href,
+    actionHref,
+    actionLabel = ui("查看全部", "View all"),
+} = Astro.props;
+---
+
+<div class="section-heading">
+    <h2 class="section-heading__title">
+        {href ? <a href={href}>{title}</a> : <span>{title}</span>}
+        {count != null && <span class="section-heading__count">{ui(`${count} 篇`, `${count} ${count === 1 ? "post" : "posts"}`)}</span>}
+    </h2>
+    {actionHref && (
+        <a class="section-heading__action" href={actionHref}>{actionLabel} →</a>
+    )}
+</div>

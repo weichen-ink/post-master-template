@@ -1,0 +1,280 @@
+---
+import { ui } from "../i18n";
+interface Props {
+    headings: { depth: number; slug: string; text: string }[];
+    items?: { depth?: number; slug: string; text: string }[];
+    title?: string;
+}
+
+const { headings, items, title = ui("本页目录", "On this page") } = Astro.props;
+
+// 过滤掉脚注
+const validHeadings = headings.filter(
+    (h) => h.slug !== "footnote-label" && h.text !== "Footnotes",
+);
+
+// 动态找出当前文档的最高级标题 (depth 最小的值)
+const minDepth = validHeadings.length > 0
+    ? Math.min(...validHeadings.map((h) => h.depth))
+    : 2;
+
+// 提取数据并转化为相对层级 (isSub 标志)
+let rawItems = items;
+if (!rawItems) {
+    // 默认只取提取的最高两级标题
+    rawItems = validHeadings.filter((h) => h.depth <= minDepth + 1);
+}
+
+const tocItems = rawItems.map((item) => {
+    const itemDepth = item.depth ?? minDepth;
+    return {
+        isSub: itemDepth > minDepth, // 大于最小深度即为子级
+        slug: item.slug,
+        text: item.text,
+    };
+});
+---
+
+{
+    tocItems.length > 0 && (
+        <>
+            <section class="site-panel aside-panel aside-panel--desktop" data-toc-root>
+                <h2 class="aside-panel__title">{title}</h2>
+                <nav class="aside-panel__scroll" aria-label={title}>
+                    <ul class="aside-panel__list">
+                        {tocItems.map((heading) => (
+                            <li>
+                                <a
+                                    class:list={[
+                                        "aside-panel__item",
+                                        { "aside-panel__item--sub": heading.isSub },
+                                    ]}
+                                    href={`#${heading.slug}`}
+                                    data-toc-link
+                                >
+                                    {heading.text}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
+            </section>
+
+            <button
+                id="toc-mobile-toggle"
+                class="toc-mobile-toggle"
+                type="button"
+                aria-label={ui("显示目录", "Show table of contents")}
+            >
+                <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <line x1="4" y1="12" x2="20" y2="12" />
+                    <line x1="4" y1="6" x2="20" y2="6" />
+                    <line x1="4" y1="18" x2="20" y2="18" />
+                </svg>
+            </button>
+
+            <div id="toc-mobile-overlay" class="toc-mobile-overlay" />
+
+            <div id="toc-mobile-drawer" class="toc-mobile-drawer">
+                <div class="toc-drawer-handle" />
+                <div class="toc-drawer-header">
+                    <span class="toc-drawer-title">{ui("目录", "Contents")}</span>
+                    <button
+                        id="toc-mobile-close"
+                        class="toc-drawer-close"
+                        type="button"
+                        aria-label={ui("关闭目录", "Close table of contents")}
+                    >
+                        <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="1.5"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                        >
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                    </button>
+                </div>
+                <div class="toc-drawer-content">
+                    <ul class="toc-mobile-list">
+                        {tocItems.map((heading) => (
+                            <li>
+                                <a
+                                    class:list={[
+                                        "toc-mobile-link",
+                                        { "toc-mobile-link--sub": heading.isSub },
+                                    ]}
+                                    href={`#${heading.slug}`}
+                                    data-toc-mobile-link
+                                >
+                                    {heading.text}
+                                </a>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            </div>
+        </>
+    )
+}
+
+<script is:inline>
+    function syncActiveToc() {
+        const desktopLinks = Array.from(document.querySelectorAll("[data-toc-link]"));
+        const mobileLinks = Array.from(document.querySelectorAll("[data-toc-mobile-link]"));
+        const allLinks = [...desktopLinks, ...mobileLinks];
+        if (!allLinks.length) return;
+
+        const sections = allLinks
+            .map((link) => {
+                const id = link.getAttribute("href")?.slice(1);
+                return id ? document.getElementById(id) : null;
+            })
+            .filter((section, index, list) => section && list.indexOf(section) === index);
+
+        if (!sections.length) return;
+
+        const offset = 120;
+        let activeId = sections[0]?.id;
+
+        sections.forEach((section, index) => {
+            const rect = section.getBoundingClientRect();
+            if (rect.top <= offset) {
+                activeId = section.id;
+                return;
+            }
+
+            if (index === 0 && rect.top > offset) {
+                activeId = section.id;
+            }
+        });
+
+        allLinks.forEach((link) => {
+            const isActive = link.getAttribute("href") === `#${activeId}`;
+            link.classList.toggle("is-active", isActive);
+        });
+
+        const activeDesktopLink = document.querySelector(`[data-toc-link][href="#${activeId}"]`);
+        const scrollContainer = activeDesktopLink?.closest(".aside-panel__scroll");
+        if (activeDesktopLink && scrollContainer) {
+            const containerRect = scrollContainer.getBoundingClientRect();
+            const linkRect = activeDesktopLink.getBoundingClientRect();
+            const isAbove = linkRect.top < containerRect.top;
+            const isBelow = linkRect.bottom > containerRect.bottom;
+
+            if (isAbove) {
+                scrollContainer.scrollTop += linkRect.top - containerRect.top - 12;
+            } else if (isBelow) {
+                scrollContainer.scrollTop += linkRect.bottom - containerRect.bottom + 12;
+            }
+        }
+    }
+
+    function syncMobileTocFab() {
+        const toggle = document.getElementById("toc-mobile-toggle");
+        const backToTop = document.getElementById("back-to-top");
+        if (!toggle) return;
+
+        const shouldStack =
+            window.innerWidth <= 1180 &&
+            window.scrollY > 300 &&
+            !!backToTop?.classList.contains("visible");
+
+        toggle.classList.toggle("stacked", shouldStack);
+    }
+
+    function initMobileToc() {
+        const toggle = document.getElementById("toc-mobile-toggle");
+        const drawer = document.getElementById("toc-mobile-drawer");
+        const overlay = document.getElementById("toc-mobile-overlay");
+        const close = document.getElementById("toc-mobile-close");
+        const mobileLinks = document.querySelectorAll("[data-toc-mobile-link]");
+
+        if (!toggle || !drawer || !overlay || !close) return;
+
+        const openDrawer = () => {
+            drawer.classList.add("show");
+            // 实时获取当前 DOM 节点，避免 cloneNode 后 stale reference
+            document.getElementById("toc-mobile-overlay")?.classList.add("show");
+            document.body.style.overflow = "hidden";
+        };
+
+        const closeDrawer = () => {
+            drawer.classList.remove("show");
+            document.getElementById("toc-mobile-overlay")?.classList.remove("show");
+            document.body.style.overflow = "";
+        };
+
+        const nextToggle = toggle.cloneNode(true);
+        toggle.parentNode?.replaceChild(nextToggle, toggle);
+        nextToggle.addEventListener("click", (e) => {
+            e.stopPropagation();
+            openDrawer();
+        });
+
+        const nextClose = close.cloneNode(true);
+        close.parentNode?.replaceChild(nextClose, close);
+        nextClose.addEventListener("click", closeDrawer);
+
+        const nextOverlay = overlay.cloneNode(true);
+        overlay.parentNode?.replaceChild(nextOverlay, overlay);
+        nextOverlay.addEventListener("click", closeDrawer);
+
+        mobileLinks.forEach((link) => {
+            const next = link.cloneNode(true);
+            link.parentNode?.replaceChild(next, link);
+            next.addEventListener("click", closeDrawer);
+        });
+
+        syncMobileTocFab();
+    }
+
+    function initTocBehavior() {
+        syncActiveToc();
+        initMobileToc();
+    }
+
+    if (typeof window !== "undefined" && !window.__siteTocBound) {
+        window.__siteTocBound = true;
+        window.addEventListener(
+            "scroll",
+            () =>
+                window.requestAnimationFrame(() => {
+                    syncActiveToc();
+                    syncMobileTocFab();
+                }),
+            { passive: true },
+        );
+        window.addEventListener(
+            "resize",
+            () =>
+                window.requestAnimationFrame(() => {
+                    syncActiveToc();
+                    syncMobileTocFab();
+                }),
+            { passive: true },
+        );
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initTocBehavior);
+    } else {
+        initTocBehavior();
+    }
+
+    document.addEventListener("astro:page-load", initTocBehavior);
+</script>

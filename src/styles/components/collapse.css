@@ -1,0 +1,95 @@
+@layer components {
+
+/* ====================================
+   Collapse 折叠组件
+   ==================================== */
+.directive-collapse {
+    margin: var(--space-6) 0;
+    overflow: hidden;
+}
+
+.directive-collapse>summary {
+    padding: 12px 20px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: var(--text-base);
+    /* 15px */
+    user-select: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    list-style: none;
+    line-height: 1.5;
+}
+
+.directive-collapse>summary::-webkit-details-marker {
+    display: none;
+}
+
+.directive-collapse>summary::before {
+    content: "▶";
+    font-size: 0.65em;
+    color: var(--color-text-muted);
+    transition: transform 0.2s ease;
+    flex-shrink: 0;
+}
+
+.directive-collapse[open]>summary::before {
+    transform: rotate(90deg);
+}
+
+/* Content Area */
+.directive-collapse .collapse-content {
+    padding: 16px 20px 20px;
+    background: var(--color-bg);
+    border-top: 1px solid var(--color-surface-divider-subtle);
+}
+
+.directive-collapse .collapse-content p {
+    margin: 0 0 1rem 0;
+    line-height: 1.75;
+    color: var(--color-text-secondary);
+}
+
+.directive-collapse .collapse-content>*:last-child {
+    margin-bottom: 0 !important;
+}
+
+/* Lists inside Collapse */
+.directive-collapse .collapse-content ul,
+.directive-collapse .collapse-content ol {
+    margin: 0.75rem 0;
+    padding-left: 1.35rem;
+    color: var(--color-text-secondary);
+    list-style-position: outside;
+}
+
+.prose .directive-collapse .collapse-content ul {
+    list-style: disc;
+}
+
+.prose .directive-collapse .collapse-content ol {
+    list-style: decimal;
+}
+
+.directive-collapse .collapse-content li {
+    margin-bottom: 0.45rem;
+    line-height: 1.75;
+}
+
+.directive-collapse .collapse-content li > p {
+    margin-bottom: 0.45rem;
+}
+
+.directive-collapse .collapse-content li > ul,
+.directive-collapse .collapse-content li > ol {
+    margin-top: 0.4rem;
+    margin-bottom: 0.4rem;
+}
+
+/* Dark Mode */
+.dark .directive-collapse .collapse-content {
+    border-top-color: var(--color-surface-divider-subtle);
+}
+
+}

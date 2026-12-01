@@ -1,0 +1,29 @@
+---
+/**
+ * 页面详情
+ * 使用统一的 ContentLayout 布局
+ */
+import ContentLayout from "../layouts/ContentLayout.astro";
+import { getCollection, render } from "astro:content";
+import { getEntrySlug } from "../utils/posts";
+
+export async function getStaticPaths() {
+  const pages = await getCollection("pages");
+  return pages
+    .filter((page) => page.data.draft !== true && page.data.share !== false)
+    .map((page) => ({
+      params: { slug: getEntrySlug(page) },
+      props: { page },
+    }));
+}
+
+const { page } = Astro.props;
+const { Content, headings } = await render(page);
+---
+
+<ContentLayout
+  content={page}
+  contentType="page"
+  headings={headings}
+  Content={Content}
+/>

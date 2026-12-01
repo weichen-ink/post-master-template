@@ -1,0 +1,37 @@
+---
+/**
+ * 书籍详情页
+ * 复用统一的 ContentLayout 布局 + 书籍档案卡
+ */
+import ContentLayout from "../../layouts/ContentLayout.astro";
+import BookMetaCard from "../../components/books/BookMetaCard.astro";
+import { render, type CollectionEntry } from "astro:content";
+import { getAllBooks, getBookSlug } from "../../utils/books";
+
+export async function getStaticPaths() {
+  const allBooks = await getAllBooks();
+
+  return allBooks.map((book) => ({
+    params: { slug: getBookSlug(book) },
+    props: { book },
+  }));
+}
+
+interface Props {
+  book: CollectionEntry<"books">;
+}
+
+const { book } = Astro.props;
+const { Content, headings } = await render(book);
+const slug = getBookSlug(book);
+---
+
+<ContentLayout
+  content={book}
+  contentType="book"
+  headings={headings}
+  Content={Content}
+  showTitle={false}
+>
+  <BookMetaCard slot="before-content" book={book} />
+</ContentLayout>

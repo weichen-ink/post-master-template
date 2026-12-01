@@ -1,0 +1,100 @@
+---
+import "photoswipe/style.css";
+import "../styles/components/image-preview.css";
+---
+
+<script>
+  import { ui } from "../i18n";
+    import PhotoSwipeLightbox from "photoswipe/lightbox";
+    import type { SlideData } from "photoswipe";
+
+    const imageSelector = "img";
+    const excludedContainerSelector = "a, button, .topbar, .site-footer, .pswp";
+    const minLongSide = 720;
+    const minShortSide = 400;
+    const minZoomOutFactor = 0.25;
+    let lightbox: PhotoSwipeLightbox | null = null;
+
+    function markPreviewable(image: HTMLImageElement) {
+        if (!image.isConnected || image.closest(excludedContainerSelector) || image.dataset.noPreview !== undefined) return;
+        const longSide = Math.max(image.naturalWidth, image.naturalHeight);
+        const shortSide = Math.min(image.naturalWidth, image.naturalHeight);
+        if (longSide < minLongSide || shortSide < minShortSide) return;
+
+        image.classList.add("is-previewable");
+        image.tabIndex = 0;
+        image.setAttribute("role", "button");
+        image.setAttribute("aria-label", image.alt ? ui(`预览图片 ${image.alt}`, `Preview ${image.alt}`) : ui("预览图片", "Preview image"));
+    }
+
+    function prepareImages() {
+        document.querySelectorAll<HTMLImageElement>(imageSelector).forEach((image) => {
+            if (image.dataset.previewChecked) return;
+            image.dataset.previewChecked = "true";
+            if (image.complete) markPreviewable(image);
+            else image.addEventListener("load", () => markPreviewable(image), { once: true });
+        });
+    }
+
+    function setupLightbox() {
+        if (!lightbox) {
+            lightbox = new PhotoSwipeLightbox({
+                pswpModule: () => import("photoswipe"),
+                wheelToZoom: true,
+                mouseMovePan: true,
+                secondaryZoomLevel: 1,
+                maxZoomLevel: 3,
+                bgOpacity: 0.94,
+                zoomTitle: ui("缩放图片", "Zoom image"),
+                closeTitle: ui("关闭预览", "Close preview"),
+                arrowPrevTitle: ui("上一张图片", "Previous image"),
+                arrowNextTitle: ui("下一张图片", "Next image"),
+                errorMsg: ui("图片加载失败", "Image could not load"),
+            });
+
+            // 允许打开预览后继续用滚轮缩小到默认适配尺寸以下
+            lightbox.on("zoomLevelsUpdate", ({ zoomLevels }) => {
+                zoomLevels.min = Math.min(zoomLevels.min, zoomLevels.fit * minZoomOutFactor);
+            });
+        }
+        prepareImages();
+    }
+
+    function openPreview(image: HTMLImageElement, point?: { x: number; y: number }) {
+        if (!lightbox) return;
+        const images = [...document.querySelectorAll<HTMLImageElement>("img.is-previewable")];
+        const index = images.indexOf(image);
+        if (index < 0) return;
+
+        const slides: SlideData[] = images.map((item) => ({
+            src: item.src,
+            srcset: item.srcset || undefined,
+            msrc: item.currentSrc || item.src,
+            width: item.naturalWidth,
+            height: item.naturalHeight,
+            alt: item.alt,
+            element: item,
+        }));
+        lightbox.loadAndOpen(index, slides, point);
+    }
+
+    document.addEventListener("click", (event) => {
+        if (!(event.target instanceof HTMLImageElement) || !event.target.classList.contains("is-previewable")) return;
+        openPreview(event.target, { x: event.clientX, y: event.clientY });
+    });
+
+    document.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        if (!(event.target instanceof HTMLImageElement) || !event.target.classList.contains("is-previewable")) return;
+        event.preventDefault();
+        openPreview(event.target);
+    });
+
+    document.addEventListener("astro:before-swap", () => {
+        lightbox?.destroy();
+        lightbox = null;
+    });
+    document.addEventListener("astro:page-load", setupLightbox);
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setupLightbox);
+    else setupLightbox();
+</script>

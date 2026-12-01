@@ -1,0 +1,242 @@
+---
+import { ui } from "../../i18n";
+import { siteHref, sitePath } from "../../utils/site-path";
+import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+import { resolveAsset } from "../../utils/assets";
+import { formatBookDate, getBookSlug, getBookTitle } from "../../utils/books";
+
+interface Props {
+  book: CollectionEntry<"books">;
+  class?: string;
+  style?: string;
+}
+
+const { book, class: className, style: inlineStyle } = Astro.props;
+
+const title = getBookTitle(book);
+const slug = getBookSlug(book);
+const subtitle = book.data.subtitle;
+const author = book.data.author || ui("未知作者", "Unknown author");
+const status = book.data.status || "想看";
+const rating = book.data.rating || "";
+const completionDateStr = formatBookDate(book.data.completion_date);
+
+const rawCover = book.data.cover;
+const resolvedCover = resolveAsset(rawCover);
+const isImageObj = resolvedCover && typeof resolvedCover === "object" && "src" in resolvedCover;
+const isStringCover = typeof resolvedCover === "string" && resolvedCover.length > 0;
+---
+
+<article class:list={["book-card", `status-${status}`, className]} data-status={status} style={inlineStyle}>
+  <a href={siteHref(`/books/${slug}`)} class="book-card__link" aria-label={title}>
+    <div class="book-card__cover-box">
+      {isImageObj ? (
+        <Image 
+          src={resolvedCover as any} 
+          alt={title} 
+          width={280} 
+          height={373} 
+          class="book-card__img"
+          loading="lazy"
+          decoding="async"
+        />
+      ) : isStringCover ? (
+        <img 
+          src={sitePath(resolvedCover as string)} 
+          alt={title} 
+          class="book-card__img"
+          loading="lazy" 
+          decoding="async"
+        />
+      ) : (
+        <div class="book-card__placeholder">
+          <span class="book-card__placeholder-icon">📖</span>
+          <span class="book-card__placeholder-title">{title}</span>
+        </div>
+      )}
+    </div>
+
+    <div class="book-card__info">
+      <div class="book-card__header">
+        <h3 class="book-card__title" title={title}>{title}</h3>
+        {subtitle && <p class="book-card__subtitle" title={subtitle}>{subtitle}</p>}
+      </div>
+      <div class="book-card__meta">
+        <span class="book-card__author" title={author}>{author}</span>
+        {rating ? (
+          <span class="book-card__rating" title={ui(`评分 ${rating}`, `Rating ${rating}`)}>{rating}</span>
+        ) : completionDateStr ? (
+          <span class="book-card__date" title={ui(`读完时间 ${completionDateStr}`, `Finished ${completionDateStr}`)}>{completionDateStr}</span>
+        ) : null}
+      </div>
+    </div>
+  </a>
+</article>
+
+<style>
+  .book-card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    background: var(--color-bg-card, #ffffff);
+    border: 1px solid var(--color-border, #e5e7eb);
+    border-radius: var(--radius-md, 8px);
+    overflow: hidden;
+    transition: transform var(--transition-fast, 0.2s ease), box-shadow var(--transition-fast, 0.2s ease), border-color var(--transition-fast, 0.2s ease);
+    padding: 0;
+    position: relative;
+  }
+
+  .book-card__link {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .book-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.08);
+    border-color: var(--color-border-hover, #cbd5e1);
+  }
+
+  :global(.dark) .book-card:hover {
+    box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.35);
+  }
+
+  /* 封面容器：直接占满卡片上半部分，下沿直角，无有色下边框 */
+  .book-card__cover-box {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    background: var(--color-bg-tertiary, #f1f5f9);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-bottom: none;
+  }
+
+  :global(.dark) .book-card__cover-box {
+    background: rgba(255, 255, 255, 0.03);
+  }
+
+  .book-card__img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    transition: transform 0.3s ease;
+  }
+
+  .book-card:hover .book-card__img {
+    transform: scale(1.03);
+  }
+
+  .book-card__placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem 0.5rem;
+    text-align: center;
+    gap: 0.25rem;
+    color: var(--color-text-muted, #64748b);
+  }
+
+  .book-card__placeholder-icon {
+    font-size: 1.4rem;
+    opacity: 0.8;
+  }
+
+  .book-card__placeholder-title {
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* 书籍信息区域：紧凑自然，内容驱动，无多余空隙 */
+  .book-card__info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+    padding: 0.5rem 0.6rem 0.6rem;
+  }
+
+  .book-card__header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.12rem;
+  }
+
+  .book-card__title {
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.32;
+    color: var(--color-text, #1e293b);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 0;
+  }
+
+  .book-card__subtitle {
+    font-size: 0.66rem;
+    color: var(--color-text-muted, #64748b);
+    line-height: 1.25;
+    margin: 0;
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 400;
+    opacity: 0.88;
+  }
+
+  /* 底部横向元信息栏：左作者，右评分或日期 */
+  .book-card__meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin-top: 0.05rem;
+  }
+
+  .book-card__author {
+    font-size: 0.68rem;
+    color: var(--color-text-muted, #64748b);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin: 0;
+    line-height: 1.2;
+    flex: 1;
+    min-width: 0;
+    opacity: 0.85;
+  }
+
+  .book-card__rating {
+    letter-spacing: -1.5px;
+    font-size: 0.64rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+
+  .book-card__date {
+    font-size: 0.63rem;
+    color: var(--color-text-tertiary, #94a3b8);
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+</style>

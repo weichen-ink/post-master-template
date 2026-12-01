@@ -1,0 +1,455 @@
+---
+import { siteHref } from "../utils/site-path";
+import { ui } from "../i18n";
+import Layout from "./Layout.astro";
+import { formatDate, estimateReadingTime } from "../utils/image";
+import PageLead from "../components/PageLead.astro";
+import AsideToc from "../components/AsideToc.astro";
+import LinkPreview from "../components/LinkPreview.astro";
+import Comments from "../components/Comments.astro";
+import GraphSidebarWidget from "../components/GraphSidebarWidget.astro";
+import MetaIcon from "../components/MetaIcon.astro";
+import { siteConfig } from "../site.config";
+import {
+    getEntrySlug,
+    getPostTitle,
+    getPostDate,
+    getPostExcerpt,
+    getPostCategories,
+    resolveCover,
+    getAllPosts,
+    type AnyContentEntry,
+} from "../utils/posts";
+import { getAllBooks, getBookDate } from "../utils/books";
+import { buildContentUrl } from "../utils/path-utils";
+import { extractYoutubeId } from "../utils/youtube";
+import { applyUrlReplacements } from "../utils/url-replacer";
+import type { CollectionEntry } from "astro:content";
+import fs from "node:fs";
+import path from "node:path";
+import type { MarkdownHeading } from "astro";
+import {
+    optimizeForPreload,
+    type PreloadImageResult,
+} from "../utils/image-preload";
+import "/src/styles/prose.css";
+import "/src/styles/components/callouts.css";
+import "/src/styles/components/footnotes.css";
+import "/src/styles/components/directives.css";
+
+interface Props {
+    content: AnyContentEntry;
+    contentType?: "post" | "page" | "book";
+    headings: MarkdownHeading[];
+    Content: any;
+    pageTitle?: string;
+    showTitle?: boolean;
+    showNav?: boolean;
+    showGraph?: boolean;
+    showComments?: boolean;
+    showToc?: boolean;
+    showMeta?: boolean;
+}
+
+const {
+    content,
+    contentType = "post",
+    headings,
+    Content,
+    pageTitle,
+    showTitle = content.data.showTitle ?? true,
+    showNav = content.data.showNav ?? true,
+    showGraph = content.data.showGraph ?? true,
+    showComments = content.data.showComments ?? true,
+    showToc = content.data.showToc ?? (contentType !== "page"),
+    showMeta = content.data.showMeta ?? (contentType !== "page"),
+} = Astro.props;
+
+const isArticleLike = contentType === "post" || contentType === "book";
+const title = getPostTitle(content);
+const description = getPostExcerpt(content, 120);
+
+const currentCategories =
+    contentType === "post"
+        ? getPostCategories(content as CollectionEntry<"posts">)
+        : [];
+const primaryCategory = currentCategories[0];
+
+const createdDate =
+    contentType === "post"
+        ? (content.data.created || getPostDate(content as CollectionEntry<"posts">))
+        : contentType === "book"
+          ? (content.data.created || getBookDate(content as CollectionEntry<"books">))
+          : content.data.created;
+
+const formattedCreatedDate = formatDate(createdDate);
+const updatedDate = content.data.updated;
+const formattedUpdatedDate = updatedDate ? formatDate(updatedDate) : "";
+const formatCompactDate = (date: Date) =>
+    `${String(date.getFullYear()).slice(-2)}/${date.getMonth() + 1}/${date.getDate()}`;
+const compactCreatedDate = createdDate ? formatCompactDate(createdDate) : "";
+const compactUpdatedDate = updatedDate ? formatCompactDate(updatedDate) : "";
+
+const readingTime = estimateReadingTime(content.body || "");
+const commentsConfig = siteConfig.integrations.comments;
+const showArtalkStats =
+    isArticleLike &&
+    commentsConfig?.enabled &&
+    commentsConfig.provider === "artalk" &&
+    Boolean(commentsConfig.server && commentsConfig.site);
+
+const entrySlug = getEntrySlug(content);
+
+const cover =
+    isArticleLike && "cover" in content.data
+        ? resolveCover(
+            content.data.cover,
+            entrySlug,
+            content.body
+        )
+        : undefined;
+
+const ogImage = cover
+    ? typeof cover === "string"
+        ? cover
+        : cover.src
+    : undefined;
+// pageKey 约定：裸解码路径（如 /posts/中文slug、/books/中文slug、/about）。
+// build.format: 'file' 下构建期 pathname 带 .html 且非 ASCII 被百分号编码，须先规范化
+const normalizePathname = (pathname: string) =>
+    decodeURIComponent(pathname.replace(/\/index\.html$/, "").replace(/\.html$/, "")) || "/";
+const postStatsPath =
+    contentType === "post"
+        ? `/posts/${entrySlug}`
+        : contentType === "book"
+          ? `/books/${entrySlug}`
+          : normalizePathname(Astro.url.pathname);
+
+async function resolvePreloadCandidate(
+    src: string,
+): Promise<PreloadImageResult | null> {
+    if (
+        src.startsWith("http://") ||
+        src.startsWith("https://") ||
+        src.startsWith("/images/")
+    ) {
+        return { src: applyUrlReplacements(src) };
+    }
+
+    return optimizeForPreload(src);
+}
+
+async function extractLCPPreload(body: string): Promise<PreloadImageResult[]> {
+    const candidatePattern =
+        /::(?:youtube|yt)\{[^}]*url=["']([^"']+)["'][^}]*\}|!\[[^\]]*\]\(([^)]+)\)|!\[\[([^\]|]+\.(?:png|jpe?g|webp|gif|svg|bmp|avif))(?:\|[^\]]*)?\]\]/gi;
+
+    for (const match of body.matchAll(candidatePattern)) {
+        const youtubeUrl = match[1];
+        const markdownSrc = match[2];
+        const obsidianSrc = match[3];
+
+        if (youtubeUrl) {
+            const videoId = extractYoutubeId(youtubeUrl);
+            if (videoId) {
+                const localCoverPath = path.resolve(process.cwd(), `public/images/youtube/${videoId}.webp`);
+                if (fs.existsSync(localCoverPath)) {
+                    return [{ src: `/images/youtube/${videoId}.webp` }];
+                }
+            }
+            continue;
+        }
+
+        const src = markdownSrc || obsidianSrc;
+        if (src) {
+            const candidate = await resolvePreloadCandidate(src);
+            if (candidate) {
+                return [candidate];
+            }
+        }
+    }
+
+    return [];
+}
+
+const preloadImage = await extractLCPPreload(content.body || "");
+
+interface NavTarget {
+    href: string;
+    title: string;
+}
+
+let prevTarget: NavTarget | null = null;
+let nextTarget: NavTarget | null = null;
+const prevLabel = contentType === "book" ? ui("← 上一本", "← Previous book") : ui("← 上一篇", "← Previous post");
+const nextLabel = contentType === "book" ? ui("下一本 →", "Next book →") : ui("下一篇 →", "Next post →");
+
+if (isArticleLike) {
+    const collectionType = contentType === "book" ? "books" : "posts";
+    const allItems: AnyContentEntry[] =
+        contentType === "book" ? await getAllBooks() : await getAllPosts();
+    const currentIndex = allItems.findIndex((item) => getEntrySlug(item) === entrySlug);
+
+    if (currentIndex !== -1) {
+        if (currentIndex + 1 < allItems.length) {
+            const prev = allItems[currentIndex + 1];
+            prevTarget = {
+                href: buildContentUrl(collectionType, getEntrySlug(prev)),
+                title: getPostTitle(prev),
+            };
+        }
+        if (currentIndex - 1 >= 0) {
+            const next = allItems[currentIndex - 1];
+            nextTarget = {
+                href: buildContentUrl(collectionType, getEntrySlug(next)),
+                title: getPostTitle(next),
+            };
+        }
+    }
+}
+---
+
+<Layout
+    title={pageTitle ?? `${title} - ${siteConfig.title}`}
+    description={description}
+    image={ogImage}
+    articleDate={
+        isArticleLike && createdDate && createdDate.valueOf() > 0
+            ? createdDate.toISOString()
+            : undefined
+    }
+    preloadImage={preloadImage}
+    showNav={true}
+>
+    <div class="article-layout">
+        <div class="layout-page article-main">
+            {showTitle && (
+                isArticleLike ? (
+                    <header class="post-header">
+                        <h1 class="post-header__title" data-pagefind-meta="title">{title}</h1>
+                        {showMeta && (
+                            <div class="post-header__meta">
+                                {formattedCreatedDate && createdDate && (
+                                    <span class="post-header__meta-item" aria-label={ui(`发布于 ${formattedCreatedDate}`, `Published ${formattedCreatedDate}`)}>
+                                        <MetaIcon name="calendar" />
+                                        <time datetime={createdDate.toISOString()}>
+                                            <span class="post-header__meta-full">{formattedCreatedDate}</span>
+                                            <span class="post-header__meta-compact">{compactCreatedDate}</span>
+                                        </time>
+                                    </span>
+                                )}
+                                {formattedUpdatedDate && updatedDate && (
+                                    <span class="post-header__meta-item" aria-label={ui(`更新于 ${formattedUpdatedDate}`, `Updated ${formattedUpdatedDate}`)}>
+                                        <MetaIcon name="refresh" />
+                                        <time datetime={updatedDate.toISOString()}>
+                                            <span class="post-header__meta-full">{formattedUpdatedDate}</span>
+                                            <span class="post-header__meta-compact">{compactUpdatedDate}</span>
+                                        </time>
+                                    </span>
+                                )}
+                                {primaryCategory && (
+                                    <span class="post-header__meta-item" aria-label={ui(`分类 ${primaryCategory}`, `Category ${primaryCategory}`)}>
+                                        <MetaIcon name="folder" />
+                                        <a href={siteHref(`/categories/${primaryCategory}`)} class="post-header__category-link">
+                                            {primaryCategory}
+                                        </a>
+                                    </span>
+                                )}
+                                <span class="post-header__meta-item" aria-label={ui(`预计阅读 ${readingTime} 分钟`, `About ${readingTime} min to read`)}>
+                                    <MetaIcon name="clock" />
+                                    {ui(`约 ${readingTime} 分钟`, `${readingTime} min read`)}
+                                </span>
+                                {showArtalkStats && (
+                                    <>
+                                        <span class="post-header__meta-item is-hidden" data-post-pv-wrap aria-label={ui("访问量", "Views")}>
+                                            <MetaIcon name="eye" />
+                                            <span data-post-pv-count></span>
+                                        </span>
+                                        <span class="post-header__meta-item is-hidden" data-post-comment-wrap aria-label={ui("评论数", "Comments")}>
+                                            <MetaIcon name="comment" />
+                                            <span data-post-comment-count></span>
+                                        </span>
+                                    </>
+                                )}
+                            </div>
+                        )}
+                    </header>
+                ) : (
+                    <PageLead title={title} />
+                )
+            )}
+
+
+
+            <div class="content-stack">
+                <article class="content-wrap">
+                    <slot name="hero-art" />
+                    <span class="sr-only" data-pagefind-body data-pagefind-weight="10">{title}</span>
+                    <div class="prose" data-pagefind-body>
+                        <slot name="before-content" />
+                        <Content />
+                    </div>
+                </article>
+
+                <slot name="after-content" />
+
+                {
+                    showNav && isArticleLike && (prevTarget || nextTarget) && (
+                        <section class="content-wrap post-navigation-section">
+                            <div class="post-navigation">
+                                {prevTarget ? (
+                                    <a href={siteHref(prevTarget.href)} class="post-navigation__link post-navigation__link--prev">
+                                        <span class="post-navigation__label">{prevLabel}</span>
+                                        <span class="post-navigation__title">{prevTarget.title}</span>
+                                    </a>
+                                ) : (
+                                    <div class="post-navigation__placeholder"></div>
+                                )}
+                                {nextTarget ? (
+                                    <a href={siteHref(nextTarget.href)} class="post-navigation__link post-navigation__link--next">
+                                        <span class="post-navigation__label">{nextLabel}</span>
+                                        <span class="post-navigation__title">{nextTarget.title}</span>
+                                    </a>
+                                ) : (
+                                    <div class="post-navigation__placeholder"></div>
+                                )}
+                            </div>
+                        </section>
+                    )
+                }
+
+                {
+                    showGraph && (
+                        <section class="content-wrap article-graph-section">
+                            <GraphSidebarWidget currentSlug={getEntrySlug(content)} />
+                        </section>
+                    )
+                }
+
+                <slot name="bottom" />
+
+                {
+                    showComments && (
+                        <section class="content-wrap">
+                            <Comments pageKey={postStatsPath} />
+                        </section>
+                    )
+                }
+            </div>
+        </div>
+
+        {showToc && <AsideToc headings={headings} />}
+    </div>
+</Layout>
+
+<script>
+    import { onPageReady, artalkConfig, formatCount, fetchArtalkStat } from "../utils/client-stats";
+    // 文章头阅读/评论数：只读查询填充（仅当 Artalk 尚未写入，避免覆盖其权威自增值），
+    // 并把数字统一为缩写（与卡片一致）。无统计元素 / 未配置时自动跳过。
+    onPageReady(() => {
+        const pvWrap = document.querySelector("[data-post-pv-wrap]");
+        const pvCount = document.querySelector<HTMLElement>("[data-post-pv-count]");
+        const commentWrap = document.querySelector("[data-post-comment-wrap]");
+        const commentCount = document.querySelector<HTMLElement>("[data-post-comment-count]");
+        if (!pvCount && !commentCount) return;
+        const cfg = artalkConfig();
+        if (!cfg) return;
+        // pageKey 约定：裸解码路径（浏览器 pathname 是百分号编码的，须解码才能对上烘焙 key；
+        // 本地 preview 无 cleanUrls 时还会带 .html 后缀）
+        const pageKey =
+            decodeURIComponent(location.pathname.replace(/\/index\.html$/, "").replace(/\.html$/, "")) || "/";
+
+        const reveal = (wrap: Element | null, el: HTMLElement | null, value: number | undefined) => {
+            if (value == null || !Number.isFinite(value) || !wrap || !el) return;
+            if ((el.textContent || "").trim() === "") el.textContent = formatCount(value);
+            wrap.classList.remove("is-hidden");
+        };
+
+        // 纯整数统一格式化为缩写；仅在结果真正变化时才写，避免 < 1000 时
+        // formatCount 原样返回导致 observer 无限触发
+        const formatEl = (el: HTMLElement | null) => {
+            if (!el) return;
+            const t = (el.textContent || "").trim();
+            if (!/^\d+$/.test(t)) return;
+            const f = formatCount(Number(t));
+            if (f !== t) el.textContent = f;
+        };
+        const observer = new MutationObserver(() => {
+            formatEl(pvCount);
+            formatEl(commentCount);
+        });
+        [pvCount, commentCount].forEach(
+            (el) => el && observer.observe(el, { childList: true, characterData: true, subtree: true }),
+        );
+        document.addEventListener("astro:before-swap", () => observer.disconnect(), { once: true });
+
+        fetchArtalkStat(cfg.server, cfg.site, "page_pv", [pageKey]).then((m) => reveal(pvWrap, pvCount, m[pageKey]));
+        fetchArtalkStat(cfg.server, cfg.site, "page_comment", [pageKey]).then((m) =>
+            reveal(commentWrap, commentCount, m[pageKey]),
+        );
+    });
+</script>
+
+<LinkPreview />
+
+<script is:inline>
+    class VideoEmbedPlayer extends HTMLElement {
+        connectedCallback() {
+            if (this.dataset.initialized) return;
+            this.dataset.initialized = "true";
+
+            const self = this;
+            const platformBtns = self.querySelectorAll(".youtube-embed__platform-btn");
+            const isMulti = platformBtns.length > 0;
+
+            function loadEmbed(embedUrl, label) {
+                const iframe = document.createElement("iframe");
+                iframe.src = embedUrl;
+                iframe.title = label || "Video";
+                iframe.allow =
+                    "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen";
+                iframe.allowFullscreen = true;
+                iframe.style.cssText =
+                    "position:absolute;top:0;left:0;width:100%;height:100%;border:0;";
+
+                self.classList.add("is-loading");
+                self.innerHTML = "";
+                self.appendChild(iframe);
+                self.style.cursor = "default";
+                self.removeAttribute("role");
+                self.removeAttribute("tabindex");
+            }
+
+            if (isMulti) {
+                platformBtns.forEach(function(btn) {
+                    btn.addEventListener("click", function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        var embedUrl = btn.getAttribute("data-embed-url");
+                        var label = btn.getAttribute("aria-label") || "Video";
+                        if (embedUrl) loadEmbed(embedUrl, label);
+                    });
+                });
+            } else {
+                var embedUrl = self.getAttribute("data-embed-url");
+                var label = self.getAttribute("aria-label") || "Video";
+
+                function handleClick(e) {
+                    e.preventDefault();
+                    if (embedUrl) loadEmbed(embedUrl, label);
+                    self.removeEventListener("click", handleClick);
+                    self.removeEventListener("keydown", handleKey);
+                }
+                function handleKey(e) {
+                    if (e.key === "Enter" || e.key === " ") handleClick(e);
+                }
+
+                self.addEventListener("click", handleClick);
+                self.addEventListener("keydown", handleKey);
+            }
+        }
+    }
+
+    if (!customElements.get("video-player")) {
+        customElements.define("video-player", VideoEmbedPlayer);
+    }
+</script>

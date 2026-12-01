@@ -1,0 +1,358 @@
+---
+import { sitePath } from "../utils/site-path";
+import { siteLocale } from "../i18n";
+import "/src/styles/app.css";
+import "/src/styles/layout.css";
+import "/src/styles/prose.css";
+// FOUC 修复：确保样式加载后页面才可见
+import { siteConfig } from "../site.config";
+import { resolveAsset } from "../utils/assets";
+import BackToTop from "../components/BackToTop.astro";
+import CopyCodeButton from "../components/CopyCodeButton.astro";
+import Search from "../components/Search.astro";
+import ReadingProgress from "../components/ReadingProgress.astro";
+import ImagePreview from "../components/ImagePreview.astro";
+
+interface Props {
+  title: string;
+  description?: string;
+  image?: string; // OG 图片 URL
+  articleDate?: string;
+  preloadImage?: Array<{
+    src: string;
+    srcset?: string;
+    sizes?: string;
+  }>;
+}
+
+const {
+  title,
+  description = siteConfig.description,
+  image = siteConfig.branding.avatar, // 默认使用头像作为 OG 图片
+  articleDate,
+  preloadImage = [],
+} = Astro.props;
+
+// 解析资源路径（处理 /src/assets/ 等情况）
+const resolvedAsset = resolveAsset(image);
+const imageSrc =
+  typeof resolvedAsset === "object"
+    ? resolvedAsset.src
+    : resolvedAsset || image;
+
+// 构建完整 URL（使用 Astro 内置的 site 配置）
+// build.format: 'file' 下构建期 pathname 带 .html 后缀（/about.html、/index.html），
+// 线上由 Caddy/Vercel cleanUrls 提供干净路径，canonical/og 必须与 sitemap 的干净 URL 一致
+const normalizePathname = (pathname: string) =>
+  pathname.replace(/\/index\.html$/, "").replace(/\.html$/, "") || "/";
+const canonicalURL = new URL(normalizePathname(Astro.url.pathname), Astro.site);
+const ogImageURL = new URL(sitePath(imageSrc), Astro.site);
+
+// 卡片阅读/评论数的客户端 SWR 刷新所需的 Artalk 地址
+const _comments = siteConfig.integrations?.comments;
+const statsServer =
+  _comments?.enabled && _comments.provider === "artalk" ? _comments.server : "";
+const statsSite =
+  _comments?.enabled && _comments.provider === "artalk" ? _comments.site : "";
+---
+
+<!doctype html>
+<html lang={siteLocale}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <meta name="description" content={description} />
+    <meta name="author" content={siteLocale === "zh-CN" ? siteConfig.authorZh || siteConfig.author : siteConfig.author} />
+    {statsServer && statsSite && (
+      <>
+        <meta name="artalk-server" content={statsServer} />
+        <meta name="artalk-site" content={statsSite} />
+      </>
+    )}
+    <link rel="icon" type="image/svg+xml" href={sitePath("/favicon.svg")} />
+
+    <!-- LCP 关键图片预加载 -->
+    {
+      preloadImage.map((img) => (
+        <link
+          rel="preload"
+          as="image"
+          href={sitePath(img.src)}
+          imagesrcset={img.srcset}
+          imagesizes={img.sizes}
+          fetchpriority="high"
+        />
+      ))
+    }
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href={canonicalURL} />
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content={articleDate ? "article" : "website"} />
+    {articleDate && (
+      <meta property="article:published_time" content={articleDate} />
+    )}
+    <meta property="og:url" content={canonicalURL} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={ogImageURL} />
+    <meta property="og:site_name" content={siteConfig.title} />
+    <meta property="og:locale" content={siteLocale === "en" ? "en_US" : "zh_CN"} />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:url" content={canonicalURL} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageURL} />
+
+    <!-- 防止主题闪烁：在 head 中立即执行 -->
+    <script is:inline>
+      (function () {
+        document.documentElement.classList.add("js");
+        // Safari 禁 Cookie 模式下访问 localStorage 会抛异常，失败时降级为跟随系统主题
+        let stored = null;
+        try {
+          stored = localStorage.getItem("theme");
+        } catch (e) {}
+        const prefersDark = window.matchMedia(
+          "(prefers-color-scheme: dark)",
+        ).matches;
+        const theme = stored || (prefersDark ? "dark" : "light");
+        if (theme === "dark") {
+          document.documentElement.classList.add("dark");
+        } else {
+          document.documentElement.classList.remove("dark");
+        }
+      })();
+    </script>
+
+    <title>{title}</title>
+  </head>
+  <body>
+    <ReadingProgress />
+    <slot />
+    <Search />
+    <BackToTop />
+    <CopyCodeButton />
+    <ImagePreview />
+
+    <script>
+      import { onPageReady } from "../utils/client-stats";
+      // 懒加载封面淡入（首屏 eager 图不受影响）
+      onPageReady(() => {
+        document.querySelectorAll<HTMLImageElement>('.home-card__image[loading="lazy"]').forEach((img) => {
+          if (img.classList.contains("is-loaded")) return;
+          if (img.complete) {
+            img.classList.add("is-loaded");
+            return;
+          }
+          const done = () => img.classList.add("is-loaded");
+          img.addEventListener("load", done, { once: true });
+          img.addEventListener("error", done, { once: true });
+        });
+      });
+    </script>
+
+    <script>
+      import { onPageReady, artalkConfig, fetchArtalkStat, formatCount } from "../utils/client-stats";
+      // 卡片阅读/评论数 SWR：构建烘焙值先显示，加载后后台刷新；失败保留烘焙值
+      onPageReady(() => {
+        const cfg = artalkConfig();
+        if (!cfg) return;
+        const cards = Array.from(document.querySelectorAll<HTMLElement>(".home-card[data-pagekey]"));
+        if (!cards.length) return;
+        const keys = Array.from(
+          new Set(cards.map((c) => c.getAttribute("data-pagekey") || "").filter(Boolean)),
+        );
+
+        const setStat = (card: HTMLElement, which: string, value: number) => {
+          const el = card.querySelector<HTMLElement>(`.home-card__stat[data-stat="${which}"]`);
+          if (!el) return;
+          const countEl = el.querySelector("[data-stat-count]");
+          if (countEl) countEl.textContent = formatCount(value);
+          el.hidden = value === 0;
+        };
+
+        Promise.all([
+          fetchArtalkStat(cfg.server, cfg.site, "page_pv", keys),
+          fetchArtalkStat(cfg.server, cfg.site, "page_comment", keys),
+        ])
+          .then(([pv, cm]) => {
+            cards.forEach((card) => {
+              const k = card.getAttribute("data-pagekey") || "";
+              const v = Number(pv[k]);
+              const m = Number(cm[k]);
+              if (Number.isFinite(v)) setStat(card, "pv", v);
+              if (Number.isFinite(m)) setStat(card, "comment", m);
+              const score = (Number.isFinite(v) ? v : 0) + (Number.isFinite(m) ? m : 0) * 10;
+              card.setAttribute("data-score", String(score));
+            });
+          })
+          .catch(() => {});
+      });
+    </script>
+  </body>
+</html>
+
+<script is:inline>
+  // Safari 禁 Cookie 模式下访问 localStorage 会抛异常，失败时降级为跟随系统主题
+  function getStoredTheme() {
+    try {
+      return localStorage.getItem("theme");
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function setStoredTheme(theme) {
+    try {
+      localStorage.setItem("theme", theme);
+    } catch (e) {}
+  }
+
+  function getPreferredTheme() {
+    const stored = getStoredTheme();
+    if (stored === "dark" || stored === "light") return stored;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    document.dispatchEvent(new CustomEvent("site:theme-change", { detail: { theme } }));
+  }
+
+  function initThemeToggle() {
+    const toggle = document.getElementById("theme-toggle");
+    if (!toggle) return;
+    if (toggle.dataset.themeToggleReady === "true") return;
+
+    toggle.dataset.themeToggleReady = "true";
+
+    toggle.addEventListener("click", () => {
+      document.documentElement.classList.add("theme-transitioning");
+      const nextTheme = document.documentElement.classList.contains("dark") ? "light" : "dark";
+      applyTheme(nextTheme);
+      setStoredTheme(nextTheme);
+
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          document.documentElement.classList.remove("theme-transitioning");
+        });
+      });
+    });
+  }
+
+  function restoreSmoothScroll() {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        document.documentElement.classList.add("js-smooth-scroll");
+      });
+    });
+  }
+
+  function initTheme() {
+    applyTheme(getPreferredTheme());
+    initThemeToggle();
+  }
+
+  document.addEventListener("astro:after-swap", () => {
+    document.documentElement.classList.remove("js-smooth-scroll");
+    applyTheme(getPreferredTheme());
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      initTheme();
+      restoreSmoothScroll();
+    }, { once: true });
+  } else {
+    initTheme();
+    restoreSmoothScroll();
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    initTheme();
+    restoreSmoothScroll();
+  });
+</script>
+
+<script>
+  function getMermaidTheme() {
+    return document.documentElement.classList.contains("dark") ? "dark" : "neutral";
+  }
+
+  function collectMermaidBlocks(): HTMLElement[] {
+    return Array.from(document.querySelectorAll<HTMLElement>("pre.mermaid"));
+  }
+
+  function resetMermaidBlocks(blocks: HTMLElement[]) {
+    blocks.forEach((block) => {
+      const source = block.dataset.mermaidSource || "";
+      block.removeAttribute("data-processed");
+      if (source) {
+        block.innerHTML = source;
+      }
+    });
+  }
+
+  let mermaidModulePromise: Promise<typeof import("mermaid").default> | undefined;
+
+  async function getMermaid() {
+    if (!mermaidModulePromise) {
+      mermaidModulePromise = import("mermaid").then((mod) => mod.default);
+    }
+    return mermaidModulePromise;
+  }
+
+  async function renderMermaid(force = false) {
+    const blocks = collectMermaidBlocks();
+    if (!blocks.length) return;
+
+    blocks.forEach((block) => {
+      if (!block.dataset.mermaidSource) {
+        block.dataset.mermaidSource = block.textContent?.trim() || "";
+      }
+    });
+
+    if (force) {
+      resetMermaidBlocks(blocks);
+    }
+
+    const mermaid = await getMermaid();
+    mermaid.initialize({
+      startOnLoad: false,
+      theme: getMermaidTheme(),
+      securityLevel: "loose",
+    });
+
+    try {
+      await mermaid.run({
+        querySelector: "pre.mermaid",
+      });
+    } catch (error) {
+      console.error("Failed to render mermaid diagram:", error);
+    }
+  }
+
+  if (typeof window !== "undefined" && !window.__mermaidBlocksBound) {
+    window.__mermaidBlocksBound = true;
+
+    const init = () => {
+      void renderMermaid();
+    };
+
+    document.addEventListener("astro:page-load", init);
+    document.addEventListener("site:theme-change", () => {
+      void renderMermaid(true);
+    });
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", init, { once: true });
+    } else {
+      init();
+    }
+  }
+</script>

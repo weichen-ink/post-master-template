@@ -1,0 +1,128 @@
+---
+import { siteHref, sitePath } from "../utils/site-path";
+import { ui } from "../i18n";
+import ContentLayout from "../layouts/ContentLayout.astro";
+import Layout from "../layouts/Layout.astro";
+import { Image } from "astro:assets";
+import SocialIcon from "../components/SocialIcon.astro";
+import { getHeroPost } from "../utils/posts";
+import { render } from "astro:content";
+import { siteConfig } from "../site.config";
+import { resolveAsset } from "../utils/assets";
+import { isImageMetadata } from "../utils/image";
+import inkAvatar from "../assets/ink_avatar.png";
+
+const heroPost = await getHeroPost();
+const rendered = heroPost ? await render(heroPost) : null;
+const Content = rendered?.Content;
+const headings = rendered?.headings ?? [];
+const showToc = heroPost?.data.showToc ?? false;
+
+const configuredHeroArt = siteConfig.branding.heroArt
+    ? resolveAsset(siteConfig.branding.heroArt)
+    : inkAvatar;
+const heroArtAsset = configuredHeroArt || inkAvatar;
+---
+
+{heroPost && Content ? (
+    <ContentLayout
+        content={heroPost}
+        contentType="post"
+        headings={headings}
+        Content={Content}
+        pageTitle={siteConfig.title}
+        showTitle={false}
+        showNav={false}
+        showComments={false}
+        showGraph={true}
+        showToc={showToc}
+    >
+        <!-- 水墨蒲公英视觉元素：自然融入正文顶部右侧飞絮 -->
+        <div slot="hero-art" class="home-hero-art" aria-hidden="true">
+            {isImageMetadata(heroArtAsset) ? (
+                <Image
+                    src={heroArtAsset}
+                    alt={ui("水墨蒲公英插画", "Ink illustration of a dandelion")}
+                    class="home-hero-art__image"
+                    width={760}
+                    loading="eager"
+                    fetchpriority="high"
+                />
+            ) : (
+                <img
+                    src={sitePath(heroArtAsset as string)}
+                    alt={ui("水墨蒲公英插画", "Ink illustration of a dandelion")}
+                    class="home-hero-art__image"
+                    width="760"
+                    loading="eager"
+                    fetchpriority="high"
+                />
+            )}
+        </div>
+
+        <!-- 尾部：精选推荐卡片与社交图标（置于正文之后、关系图谱之上） -->
+        <section slot="after-content" class="home-footer-section content-wrap" aria-label={ui("关注与推荐", "Follow and explore")}>
+            <div class="home-divider" aria-hidden="true">
+                <span class="home-divider__symbol">〰️</span>
+            </div>
+
+            {siteConfig.entries.length > 0 && (
+                <div class="home-entry" aria-label={ui("精选专栏", "Featured sections")}>
+                    <div class="home-section-header">
+                        <span class="home-section-tag">✨ {ui("精选专栏", "Featured sections")}</span>
+                    </div>
+                    <div class="home-entry-grid">
+                        {siteConfig.entries.map((entry) => (
+                            <a
+                                href={siteHref(entry.href)}
+                                target={entry.href.startsWith("/") ? undefined : "_blank"}
+                                rel={entry.href.startsWith("/") ? undefined : "noopener noreferrer"}
+                                class="home-entry-card"
+                            >
+                                <span class="home-entry-card__tag">{entry.label}</span>
+                                <div>
+                                    <h3 class="home-entry-card__title">{entry.title}</h3>
+                                    <p class="home-entry-card__desc">{entry.description}</p>
+                                </div>
+                                <span class="home-entry-card__arrow" aria-hidden="true">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="7" y1="17" x2="17" y2="7"></line><polyline points="7 7 17 7 17 17"></polyline></svg>
+                                </span>
+                            </a>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {siteConfig.social && siteConfig.social.length > 0 && (
+                <div class="home-intro__social">
+                    {siteConfig.social.map((s) => (
+                        <a
+                            href={siteHref(s.href)}
+                            target={/^https?:\/\//.test(s.href) ? "_blank" : undefined}
+                            rel={/^https?:\/\//.test(s.href) ? "noopener noreferrer" : undefined}
+                            class="home-intro__social-link"
+                            aria-label={s.name}
+                        >
+                            <SocialIcon icon={s.id} />
+                        </a>
+                    ))}
+                </div>
+            )}
+        </section>
+    </ContentLayout>
+) : (
+    <Layout title={siteConfig.title} description={siteConfig.description}>
+        <section class="container content-wrap" style="padding: 4rem 1.25rem; max-width: 720px; margin: 0 auto;">
+            <div class="prose">
+                <h1>{siteConfig.title}</h1>
+                <p>{siteConfig.description}</p>
+                <blockquote>
+                    <p>{ui(`在 Obsidian 中发布 ${siteConfig.content.heroPost} 即可更新首页。笔记需标记 share: true。`, `To update this page, mark ${siteConfig.content.heroPost} with share: true and publish it from Obsidian.`)}</p>
+                </blockquote>
+                <p>
+                    <a href={siteHref("/posts")}>{ui("浏览全部文章 →", "Browse all posts →")}</a>
+                </p>
+            </div>
+        </section>
+    </Layout>
+)}

@@ -1,0 +1,26 @@
+{
+  "https://obsidian.md": {
+    "timestamp": 1767225600000,
+    "data": {
+      "title": "Obsidian - Sharpen your thinking",
+      "description": "The free and flexible app for your private thoughts.",
+      "image": "",
+      "localImage": "",
+      "favicon": "",
+      "localFavicon": "",
+      "siteName": "obsidian.md"
+    }
+  },
+  "https://github.com/remarkjs/remark-directive": {
+    "timestamp": 1767225600000,
+    "data": {
+      "title": "remarkjs/remark-directive",
+      "description": "remark plugin to support the generic directives proposal.",
+      "image": "",
+      "localImage": "",
+      "favicon": "",
+      "localFavicon": "",
+      "siteName": "github.com"
+    }
+  }
+}

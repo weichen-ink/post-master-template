@@ -1,0 +1,117 @@
+---
+import { siteHref, sitePath } from "../utils/site-path";
+/**
+ * PostCard —— 文章卡片（首页 / 归档 / 分类共用的唯一来源）
+ *
+ * 渲染 16:9 封面卡片；无封面时退化为纯文字卡片。
+ * 类名仍沿用 .home-card*（样式在 layout.css），以复用既有卡片样式。
+ *
+ * loading 优先级按卡片在「当前页/当前网格」中的 index 计算：
+ * 前 4 张 fetchpriority=high，前 8 张 eager，其余 lazy。
+ * 每个分页页面 index 从 0 重新计数，天然适配分页。
+ */
+import { Image } from "astro:assets";
+import type { CollectionEntry } from "astro:content";
+import {
+    getPostDate,
+    getPostExcerpt,
+    getPostSlug,
+    getPostTitle,
+    resolveCover,
+} from "../utils/posts";
+import { isImageMetadata } from "../utils/image";
+import { getPostStats, hotnessScore, formatCount } from "../utils/post-stats";
+import MetaIcon from "./MetaIcon.astro";
+
+interface Props {
+    post: CollectionEntry<"posts">;
+    /** 卡片在当前网格中的位置，用于决定加载优先级 */
+    index?: number;
+    /** 额外类名（如首页过滤用的 is-hidden）*/
+    class?: string;
+    /** 首页过滤器用的 data-filters 字符串 */
+    filters?: string;
+    /** 首页过滤器用的 data-index */
+    dataIndex?: number;
+}
+
+const { post, index = 0, class: className, filters, dataIndex } = Astro.props;
+
+const title = getPostTitle(post);
+const slug = getPostSlug(post);
+const cover = resolveCover(post.data.cover, slug, post.body);
+const excerpt = getPostExcerpt(post, 60);
+const hasCover = cover !== "";
+
+const articleClass = ["home-card", className].filter(Boolean).join(" ");
+const eager = index < 8;
+const highPriority = index < 4;
+
+// 构建期烘焙的阅读/评论数（前端会做 SWR 刷新）
+const pageKey = `/posts/${slug}`;
+const stat = (await getPostStats()).get(pageKey) ?? { pv: 0, comments: 0 };
+const score = hotnessScore(stat);
+
+// 卡片底部元数据：左侧发布日期（low profile 点分格式 2026.06.16），右侧阅读/评论数
+// dateLabel 与 datetime 同源（ISO 的 - 换成 .），避免显示值与机器值差一天
+const postDate = getPostDate(post);
+const dateISO = postDate.valueOf() > 0 ? postDate.toISOString().slice(0, 10) : undefined;
+// 显示去掉年份（月.日），完整 ISO 仍留在 <time datetime> 里
+const dateLabel = dateISO?.slice(5).replace(/-/g, ".");
+---
+
+<article
+    class={articleClass}
+    data-card-type={hasCover ? "media" : "text"}
+    data-filters={filters}
+    data-index={dataIndex}
+    data-pagekey={pageKey}
+    data-score={score}
+>
+    <a class="home-card__link" href={siteHref(`/posts/${slug}`)}>
+        {hasCover && (
+            <div class="home-card__media">
+                {isImageMetadata(cover) ? (
+                    <Image
+                        src={cover}
+                        alt={title}
+                        width={640}
+                        height={360}
+                        class="home-card__image"
+                        loading={eager ? "eager" : "lazy"}
+                        fetchpriority={highPriority ? "high" : undefined}
+                    />
+                ) : (
+                    <img
+                        src={sitePath(cover)}
+                        alt={title}
+                        class="home-card__image"
+                        loading={eager ? "eager" : "lazy"}
+                        decoding="async"
+                    />
+                )}
+                <div class="home-card__overlay" aria-hidden="true"></div>
+            </div>
+        )}
+        <div class="home-card__body">
+            <h2 class="home-card__title">{title}</h2>
+            {!hasCover && excerpt && <p class="home-card__excerpt">{excerpt}</p>}
+            <div class="home-card__meta">
+                {dateLabel && (
+                    <time class="home-card__date" datetime={dateISO}>
+                        <MetaIcon name="calendar" />
+                        <span>{dateLabel}</span>
+                    </time>
+                )}
+                <span class="home-card__stat" data-stat="pv" hidden={stat.pv === 0}>
+                    <MetaIcon name="eye" />
+                    <span data-stat-count>{formatCount(stat.pv)}</span>
+                </span>
+                <span class="home-card__stat" data-stat="comment" hidden={stat.comments === 0}>
+                    <MetaIcon name="comment" />
+                    <span data-stat-count>{formatCount(stat.comments)}</span>
+                </span>
+            </div>
+        </div>
+    </a>
+</article>

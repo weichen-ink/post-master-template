@@ -1,0 +1,320 @@
+@layer components {
+
+    .youtube-embed {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        margin: var(--embed-block-margin) 0;
+        overflow: hidden;
+    }
+
+    .youtube-embed__player {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: var(--color-bg-secondary);
+        cursor: pointer;
+        border: none;
+        padding: 0;
+        overflow: hidden;
+        display: block;
+    }
+
+    .youtube-embed .youtube-embed__cover {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        background-color: var(--we-c-bg-alt);
+    }
+
+    .youtube-embed__cover--missing {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--color-text-muted);
+        font-size: var(--text-sm);
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        background:
+            linear-gradient(135deg, color-mix(in srgb, var(--color-bg-secondary) 92%, transparent), var(--color-bg)),
+            var(--color-bg-secondary);
+    }
+
+    .prose .youtube-embed .youtube-embed__cover {
+        width: 100%;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        transform: none;
+    }
+
+    .prose .youtube-embed .youtube-embed__cover:hover {
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        transform: none;
+    }
+
+    .youtube-embed__play-btn {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 68px;
+        height: 48px;
+        background: var(--color-overlay-control);
+        backdrop-filter: blur(4px);
+        border-radius: var(--radius-lg);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color var(--transition-fast);
+        pointer-events: none;
+        z-index: 2;
+    }
+
+    .youtube-embed__play-btn::before {
+        content: '';
+        display: block;
+        width: 0;
+        height: 0;
+        border-left: 16px solid var(--color-on-overlay);
+        border-top: 10px solid transparent;
+        border-bottom: 10px solid transparent;
+        margin-left: 3px;
+    }
+
+    .youtube-embed:hover .youtube-embed__play-btn {
+        background: var(--color-brand-youtube);
+    }
+
+    .youtube-embed__player.is-loading .youtube-embed__play-btn,
+    .youtube-embed__player.is-loading .youtube-embed__platforms {
+        display: none;
+    }
+
+    /* ── 平台 logo 图标（CSS mask，颜色随 currentColor） ── */
+
+    .youtube-embed__pf-icon {
+        display: inline-block;
+        flex-shrink: 0;
+        width: 1em;
+        height: 1em;
+        background-color: currentColor;
+        -webkit-mask-repeat: no-repeat;
+        mask-repeat: no-repeat;
+        -webkit-mask-position: center;
+        mask-position: center;
+        -webkit-mask-size: contain;
+        mask-size: contain;
+    }
+
+    .youtube-embed__pf-icon--btn {
+        width: 1.2em;
+        height: 1.2em;
+    }
+
+    .youtube-embed__pf-icon--link {
+        width: 1.05em;
+        height: 1.05em;
+    }
+
+    .youtube-embed__pf-icon--youtube {
+        -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z'/%3E%3C/svg%3E");
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z'/%3E%3C/svg%3E");
+    }
+
+    .youtube-embed__pf-icon--bilibili {
+        -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M18.223 3.086a1.25 1.25 0 0 1 0 1.768L17.08 5.996h1.17A3.75 3.75 0 0 1 22 9.747v7.5a3.75 3.75 0 0 1-3.75 3.75H5.75A3.75 3.75 0 0 1 2 17.247v-7.5a3.75 3.75 0 0 1 3.75-3.75h1.166L5.775 4.855a1.25 1.25 0 1 1 1.767-1.768l2.034 2.035c.082.082.15.174.205.27h.438c.054-.096.123-.188.205-.27l2.034-2.035a1.25 1.25 0 0 1 1.767 0zM18.25 8.496H5.75a1.25 1.25 0 0 0-1.247 1.157l-.003.094v7.5c0 .659.51 1.199 1.157 1.247l.093.003h12.5a1.25 1.25 0 0 0 1.247-1.157l.003-.093v-7.5c0-.69-.56-1.25-1.25-1.25zm-10 2.5c.69 0 1.25.56 1.25 1.25v1.25a1.25 1.25 0 1 1-2.5 0v-1.25c0-.69.56-1.25 1.25-1.25zm7.5 0c.69 0 1.25.56 1.25 1.25v1.25a1.25 1.25 0 1 1-2.5 0v-1.25c0-.69.56-1.25 1.25-1.25z'/%3E%3C/svg%3E");
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M18.223 3.086a1.25 1.25 0 0 1 0 1.768L17.08 5.996h1.17A3.75 3.75 0 0 1 22 9.747v7.5a3.75 3.75 0 0 1-3.75 3.75H5.75A3.75 3.75 0 0 1 2 17.247v-7.5a3.75 3.75 0 0 1 3.75-3.75h1.166L5.775 4.855a1.25 1.25 0 1 1 1.767-1.768l2.034 2.035c.082.082.15.174.205.27h.438c.054-.096.123-.188.205-.27l2.034-2.035a1.25 1.25 0 0 1 1.767 0zM18.25 8.496H5.75a1.25 1.25 0 0 0-1.247 1.157l-.003.094v7.5c0 .659.51 1.199 1.157 1.247l.093.003h12.5a1.25 1.25 0 0 0 1.247-1.157l.003-.093v-7.5c0-.69-.56-1.25-1.25-1.25zm-10 2.5c.69 0 1.25.56 1.25 1.25v1.25a1.25 1.25 0 1 1-2.5 0v-1.25c0-.69.56-1.25 1.25-1.25zm7.5 0c.69 0 1.25.56 1.25 1.25v1.25a1.25 1.25 0 1 1-2.5 0v-1.25c0-.69.56-1.25 1.25-1.25z'/%3E%3C/svg%3E");
+    }
+
+    /* ── 多平台选择按钮（叠加在缩略图上） ── */
+
+    .youtube-embed__platforms {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        z-index: 2;
+    }
+
+    /* 柔和暗角，让按钮落在图里而不是浮在图上 */
+    .youtube-embed__platforms::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(ellipse 50% 45% at center, rgba(0, 0, 0, 0.32) 0%, transparent 70%);
+        pointer-events: none;
+        z-index: -1;
+    }
+
+    .youtube-embed__platform-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 8px 15px;
+        border: 1px solid rgba(255, 255, 255, 0.28);
+        border-radius: 999px;
+        background: rgba(22, 22, 24, 0.42);
+        backdrop-filter: blur(14px) saturate(150%);
+        -webkit-backdrop-filter: blur(14px) saturate(150%);
+        color: #fff;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        letter-spacing: 0.01em;
+        line-height: 1;
+        cursor: pointer;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.22);
+        transition: background-color var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    /* 静息态：品牌色 logo + 白字；hover：整颗填品牌色、logo 转白 */
+    .youtube-embed__platform-btn--youtube .youtube-embed__pf-icon {
+        background-color: #ff3b30;
+    }
+
+    .youtube-embed__platform-btn--bilibili .youtube-embed__pf-icon {
+        background-color: #3cc8ff;
+    }
+
+    .youtube-embed__platform-btn:hover {
+        transform: translateY(-2px);
+        border-color: transparent;
+        box-shadow: 0 10px 26px rgba(0, 0, 0, 0.3);
+    }
+
+    .youtube-embed__platform-btn:hover .youtube-embed__pf-icon {
+        background-color: #fff;
+    }
+
+    .youtube-embed__platform-btn--youtube:hover {
+        background: var(--color-brand-youtube);
+    }
+
+    .youtube-embed__platform-btn--bilibili:hover {
+        background: var(--color-brand-bilibili);
+    }
+
+    /* ── 信息栏 ── */
+
+    .youtube-embed__info {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: var(--embed-padding-y) var(--embed-padding-x);
+        background: transparent;
+        border-top: 1px solid var(--embed-divider);
+    }
+
+    .youtube-embed__title {
+        flex: 1;
+        font-size: var(--embed-title-size);
+        font-weight: 600;
+        line-height: 1.35;
+        color: var(--color-text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .youtube-embed__links {
+        display: flex;
+        align-items: center;
+        flex-shrink: 0;
+    }
+
+    .youtube-embed__link {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+        font-size: var(--embed-desc-size);
+        font-weight: 500;
+        color: var(--color-text-muted);
+        text-decoration: none !important;
+        transition: color var(--transition-base);
+    }
+
+    /* 多条链接之间用细分隔线，读起来更有结构 */
+    .youtube-embed__link + .youtube-embed__link {
+        margin-left: 14px;
+        padding-left: 14px;
+        border-left: 1px solid var(--color-border);
+    }
+
+    /* 链接前的品牌色小 logo，作为身份标识 */
+    .youtube-embed__link--youtube .youtube-embed__pf-icon {
+        background-color: var(--color-brand-youtube);
+    }
+
+    .youtube-embed__link--bilibili .youtube-embed__pf-icon {
+        background-color: var(--color-brand-bilibili);
+    }
+
+    .youtube-embed__link::after {
+        content: '→';
+        margin-left: 1px;
+        font-size: 0.9em;
+        opacity: 0.4;
+        transition: transform var(--transition-base), opacity var(--transition-base);
+    }
+
+    .youtube-embed__link:hover {
+        color: var(--color-text);
+    }
+
+    .youtube-embed__link:hover::after {
+        opacity: 1;
+        transform: translateX(3px);
+    }
+
+    .youtube-embed__link--youtube:hover {
+        color: var(--color-brand-youtube);
+    }
+
+    .youtube-embed__link--bilibili:hover {
+        color: var(--color-brand-bilibili);
+    }
+
+    .dark .youtube-embed__info {
+        border-top-color: var(--embed-divider);
+    }
+
+    @media (max-width: 640px) {
+        .youtube-embed__info {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 12px 14px;
+        }
+
+        .youtube-embed__title {
+            white-space: normal;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        .youtube-embed__platforms {
+            gap: 10px;
+        }
+
+        .youtube-embed__platform-btn {
+            padding: 8px 14px;
+            font-size: 0.8125rem;
+        }
+    }
+
+}

@@ -1,0 +1,31 @@
+@layer components {
+    /* ====================================
+       Columns Layout
+       ==================================== */
+    .directive-columns {
+        display: grid;
+        grid-template-columns: repeat(var(--cols, 2), 1fr);
+        gap: var(--space-6);
+        margin: var(--space-6) 0;
+    }
+
+    .directive-col {
+        min-width: 0;
+        padding: var(--space-4);
+    }
+
+    .directive-col > *:first-child {
+        margin-top: 0;
+    }
+
+    .directive-col > *:last-child {
+        margin-bottom: 0;
+    }
+
+    @media (max-width: 640px) {
+        .directive-columns {
+            grid-template-columns: 1fr;
+        }
+    }
+
+}

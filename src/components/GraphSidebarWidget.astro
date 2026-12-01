@@ -1,0 +1,248 @@
+---
+import { ui } from "../i18n";
+interface Props {
+  currentSlug: string;
+}
+
+const { currentSlug } = Astro.props;
+---
+
+<graph-sidebar-widget data-slug={currentSlug}>
+  <div class="aside-panel graph-widget-root">
+    <h2 class="aside-panel__title graph-widget-title">🌱 {ui("关系图谱", "Graph view")}</h2>
+    
+    <div class="graph-widget-box">
+      <div class="graph-widget-actions">
+        <button class="graph-btn btn-local-graph" title={ui("当前文章关系图", "Current note graph")} aria-label={ui("打开局部关系图", "Open local graph")}>
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
+        </button>
+        <button class="graph-btn btn-global-graph" title={ui("全站内容关系图", "Site graph")} aria-label={ui("打开全局关系图", "Open full graph")}>
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+        </button>
+      </div>
+      
+      <div class="graph-widget-container mini-graph-container">
+        <!-- Canvas inserted here by JS -->
+      </div>
+    </div>
+  </div>
+
+  <dialog class="graph-modal">
+    <div class="graph-modal-content">
+      <div class="graph-modal-header">
+        <h3 class="graph-modal-title">{ui("关系图谱", "Graph view")}</h3>
+        <button class="graph-btn close-btn" title={ui("关闭", "Close")}>
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="modal-graph-container">
+        <!-- Full Canvas inserted here by JS -->
+      </div>
+    </div>
+  </dialog>
+</graph-sidebar-widget>
+
+<script>
+  /**
+   * GraphSidebarWidget.astro (Refined View Wrapper)
+   * 
+   * A pure Web Component container that manages DOM events and theme observers.
+   * All graph orchestration is delegated to GraphManager.
+   */
+  import { ui } from "../i18n";
+  import { siteHref } from '../utils/site-path';
+  import { GraphManager } from './graph/GraphManager';
+  import type { GraphTheme, ForceGraphInstance } from './graph/types';
+
+  class GraphSidebarWidget extends HTMLElement {
+    private miniGraph: ForceGraphInstance | null = null;
+    private modalGraph: ForceGraphInstance | null = null;
+    private intersectionObserver: IntersectionObserver | null = null;
+    private themeObserver: MutationObserver | null = null;
+    private currentSlug: string = '';
+    private theme: GraphTheme | null = null;
+    private manager = GraphManager.getInstance();
+
+    constructor() {
+      super();
+    }
+
+    private isInitializing = false;
+
+    connectedCallback() {
+      this.currentSlug = this.dataset.slug || '';
+      this.updateTheme();
+      
+      // Observe theme changes
+      this.themeObserver = new MutationObserver(() => this.handleThemeChange());
+      this.themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+
+      // Action bindings
+      this.querySelector('.btn-local-graph')?.addEventListener('click', () => this.openModal('local'));
+      this.querySelector('.btn-global-graph')?.addEventListener('click', () => this.openModal('global'));
+      this.querySelector('.close-btn')?.addEventListener('click', () => this.closeModal());
+      this.querySelector('.graph-modal')?.addEventListener('click', (e) => {
+        if (e.target === e.currentTarget) this.closeModal();
+      });
+      // 原生 dialog 还能通过 Esc（cancel→close）关闭，清理必须挂在 close/cancel 上，
+      // 否则 body overflow 锁死、graph 实例泄漏（cleanupModal 幂等，重复触发无害）
+      this.querySelector('.graph-modal')?.addEventListener('close', () => this.cleanupModal());
+      this.querySelector('.graph-modal')?.addEventListener('cancel', () => this.cleanupModal());
+
+      // Lazy load logic with robust fallback
+      this.intersectionObserver = new IntersectionObserver(([entry]) => {
+        if (entry.isIntersecting) {
+          this.intersectionObserver?.disconnect();
+          this.intersectionObserver = null;
+          this.ensureAndInitMini();
+        }
+      }, { rootMargin: '400px' });
+      this.intersectionObserver.observe(this);
+
+      // Fallback timer: ensure resources load and mini initializes even if IntersectionObserver is delayed
+      if ('requestIdleCallback' in window) {
+        (window as any).requestIdleCallback(() => {
+          this.ensureAndInitMini();
+        }, { timeout: 2500 });
+      } else {
+        setTimeout(() => {
+          this.ensureAndInitMini();
+        }, 1500);
+      }
+    }
+
+    private async ensureAndInitMini() {
+      if (this.isInitializing || this.miniGraph) return;
+      this.isInitializing = true;
+      try {
+        await this.manager.ensureResources();
+        if (this.isConnected && !this.miniGraph) {
+          this.initMini();
+        }
+      } catch (e) {
+        console.error('Failed to init mini graph:', e);
+      } finally {
+        this.isInitializing = false;
+      }
+    }
+
+    disconnectedCallback() {
+      this.intersectionObserver?.disconnect();
+      this.themeObserver?.disconnect();
+      this.manager.destroyInstance(this.miniGraph);
+      this.manager.destroyInstance(this.modalGraph);
+      this.miniGraph = null;
+      this.modalGraph = null;
+    }
+
+    private updateTheme() {
+      const style = getComputedStyle(document.body);
+      const getVal = (v: string, f: string) => style.getPropertyValue(v).trim() || f;
+      this.theme = {
+        bg: getVal('--color-bg', '#fafafa'),
+        modalBg: getVal('--color-bg-card', '#ffffff'),
+        text: getVal('--color-text', '#1d1d1f'),
+        accent: getVal('--color-accent', '#2563eb'),
+        border: getVal('--color-border', '#e8e8ec'),
+        nodeDefault: getVal('--color-graph-node', '#9aa1ad'),
+        linkDefault: getVal('--color-graph-link', '#e2e6ed'),
+        nodeHover: getVal('--color-graph-node-hover', '#3b3f47'),
+        linkHover: getVal('--color-graph-link-hover', '#3b3f47')
+      };
+      this.manager.setTheme(this.theme);
+    }
+
+    private handleThemeChange() {
+      this.updateTheme();
+      if (this.miniGraph) {
+        this.miniGraph.backgroundColor('rgba(0,0,0,0)');
+        // Trigger repaint to reflect theme change
+        this.miniGraph.linkColor(this.miniGraph.linkColor());
+      }
+      if (this.modalGraph) {
+        this.modalGraph.backgroundColor(this.theme!.modalBg);
+        this.modalGraph.linkColor(this.modalGraph.linkColor());
+      }
+    }
+
+    private async openModal(mode: 'local' | 'global') {
+      const modal = this.querySelector('.graph-modal') as HTMLDialogElement;
+      modal?.showModal();
+      document.body.style.overflow = 'hidden';
+      
+      const title = this.querySelector('.graph-modal-title');
+      if (title) title.textContent = mode === 'local' ? ui('当前文章关系图', 'Current note graph') : ui('全站内容关系图', 'Site graph');
+      
+      const container = this.querySelector('.modal-graph-container') as HTMLElement;
+      if (container) {
+        if (!this.manager.getGlobalData().nodes.length) {
+            const loading = document.createElement('div');
+            loading.className = 'graph-loading-placeholder';
+            loading.textContent = ui('资源加载中…', 'Loading graph…');
+            container.replaceChildren(loading);
+            await this.manager.ensureResources();
+        }
+        
+        this.manager.destroyInstance(this.modalGraph);
+        container.innerHTML = '';
+        
+        // Wait for next animation frame so dialog layout and dimensions are fully established
+        requestAnimationFrame(() => {
+          if (!modal?.open) return;
+          this.modalGraph = this.manager.createInstance(container, mode, this.currentSlug, this.theme!, (node) => {
+             window.location.href = siteHref(node.path);
+          });
+        });
+      }
+    }
+
+    private closeModal() {
+      const modal = this.querySelector('.graph-modal') as HTMLDialogElement | null;
+      if (modal?.open) modal.close();
+      this.cleanupModal();
+    }
+
+    // 幂等：close 事件与 closeModal 都可能到达这里
+    private cleanupModal() {
+      document.body.style.overflow = '';
+      this.manager.destroyInstance(this.modalGraph);
+      this.modalGraph = null;
+      const container = this.querySelector('.modal-graph-container');
+      if (container) container.innerHTML = '';
+    }
+
+    private initMini() {
+      if (this.miniGraph) return;
+      const container = this.querySelector('.mini-graph-container') as HTMLElement;
+      if (!container) return;
+      container.innerHTML = '';
+
+      this.miniGraph = this.manager.createInstance(container, 'mini', this.currentSlug, this.theme!, (node) => {
+          if (node.id !== this.currentSlug) window.location.href = siteHref(node.path);
+      });
+    }
+  }
+
+  customElements.define('graph-sidebar-widget', GraphSidebarWidget);
+</script>
+
+<style>
+  graph-sidebar-widget { display: block; width: 100%; }
+  .aside-panel { margin-bottom: var(--space-8); }
+  .graph-widget-title { margin-bottom: 0.75rem; }
+  .graph-widget-box { position: relative; border: 1px solid var(--color-border); border-radius: var(--radius-lg); overflow: visible; }
+  .graph-widget-actions { position: absolute; top: 6px; right: 6px; display: flex; gap: 2px; z-index: 10; }
+  .graph-btn { background: transparent; border: none; color: var(--color-text-tertiary); cursor: pointer; padding: 6px; border-radius: var(--radius-md); display: inline-flex; align-items: center; justify-content: center; transition: color var(--transition-fast), background-color var(--transition-fast); }
+  .graph-widget-box:hover .graph-btn { color: var(--color-text-muted); }
+  .graph-btn:hover { color: var(--color-text) !important; }
+  .graph-widget-container { height: 16rem; width: 100%; cursor: grab; background: transparent; }
+  .graph-widget-container:active { cursor: grabbing; }
+
+  .graph-modal { margin: auto; padding: 0; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-bg-card); box-shadow: var(--shadow-modal); width: 90vw; max-width: 1200px; height: 85vh; max-height: 900px; }
+  .graph-modal::backdrop { background: var(--color-modal-backdrop); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+  .graph-modal-content { display: flex; flex-direction: column; height: 100%; width: 100%; }
+  .graph-modal-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; border-bottom: 1px solid var(--color-border); flex-shrink: 0; }
+  .graph-modal-header h3 { margin: 0; font-size: var(--text-base); font-weight: 600; color: var(--color-text); }
+  .modal-graph-container { flex-grow: 1; width: 100%; overflow: hidden; }
+  .graph-loading-placeholder { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--color-text-muted); font-size: 0.9rem; }
+</style>

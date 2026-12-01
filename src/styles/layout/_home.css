@@ -1,0 +1,233 @@
+/* 首页专属元素：水墨蒲公英飞絮 / 社交链接 / 快捷导航卡片 */
+/* ══════════════════════════════════════════════════════════════════
+ * 首页采用与普通文章完全一致的 ContentLayout 和 prose 排版规范。
+ * 此文件仅保留首页专属的水墨艺术元素、社交链接与快捷导航入口。
+ * ════════════════════════════════════════════════════════════════ */
+@layer components {
+    /* ── 水墨蒲公英视觉元素：自然融入正文顶部右侧飞絮 ── */
+    .home-hero-art {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 250px;
+        max-width: 42%;
+        pointer-events: none;
+        user-select: none;
+        z-index: 0;
+        opacity: 0.72;
+        mask-image: radial-gradient(ellipse 95% 90% at 75% 30%, black 65%, transparent 100%);
+        -webkit-mask-image: radial-gradient(ellipse 95% 90% at 75% 30%, black 65%, transparent 100%);
+        margin: 0;
+    }
+
+    .home-hero-art__image {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 760 / 321;
+        object-fit: contain;
+        mix-blend-mode: multiply;
+    }
+
+    .dark .home-hero-art {
+        opacity: 0.78;
+    }
+
+    .dark .home-hero-art__image {
+        filter: invert(0.92) contrast(1.2);
+        mix-blend-mode: screen;
+    }
+
+    @media (max-width: 640px) {
+        .home-hero-art {
+            top: 0;
+            right: 0;
+            width: 170px;
+            max-width: 45%;
+            opacity: 0.55;
+        }
+        .dark .home-hero-art {
+            opacity: 0.6;
+        }
+    }
+
+    /* ── 首页底部：快捷入口与社交图标模块 ── */
+    .home-footer-section {
+        width: 100%;
+        max-width: var(--site-width);
+        margin: -1.2rem auto 0;
+        padding-top: 0;
+        border-top: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0;
+    }
+
+    /* 首页正文与专栏卡片之间的轻盈波纹分隔符 */
+    .home-divider {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        width: 100%;
+        margin-top: 0;
+        margin-bottom: 2rem;
+        user-select: none;
+        pointer-events: none;
+    }
+
+    .home-divider__symbol {
+        display: inline-block;
+        font-size: 1.15rem;
+        line-height: 1;
+        color: var(--color-text-muted);
+        opacity: 0.36;
+        filter: grayscale(1);
+        letter-spacing: 0.1em;
+    }
+
+    /* 卡片区域标题 */
+    .home-section-header {
+        display: flex;
+        align-items: center;
+        margin-bottom: 0.85rem;
+    }
+
+    .home-section-tag {
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--color-text-muted);
+    }
+
+    /* 社交图标 */
+    .home-intro__social {
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        gap: 1.25rem;
+        margin: 0;
+    }
+
+    .home-intro__social-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.9rem;
+        height: 1.9rem;
+        color: var(--color-text-muted);
+        background: transparent;
+        border: none;
+        transition: color var(--transition-fast), transform var(--transition-fast);
+    }
+
+    .home-intro__social-link:hover {
+        color: var(--color-text);
+        transform: translateY(-1.5px);
+    }
+
+    .home-intro__social-link:hover .ic-xiaohongshu {
+        color: var(--color-brand-xiaohongshu);
+    }
+
+    /* 快捷入口小卡片 */
+    .home-entry {
+        width: 100%;
+        margin-bottom: 1.5rem;
+    }
+
+    .home-entry-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1.25rem;
+    }
+
+    .home-entry-card {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        position: relative;
+        padding: 1.15rem 1.25rem;
+        border-radius: var(--radius-lg);
+        background: var(--color-bg-card);
+        border: 1px solid var(--color-border);
+        transition: border-color var(--transition-base), transform var(--transition-base), background-color var(--transition-base), box-shadow var(--transition-base);
+        text-decoration: none;
+    }
+
+    .home-entry-card:hover {
+        border-color: rgba(var(--color-accent-rgb), 0.4);
+        background: var(--color-bg-secondary);
+        transform: translateY(-2px);
+        box-shadow: 0 4px 16px rgba(var(--color-accent-rgb), 0.08);
+    }
+
+    .home-entry-card__tag {
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.68rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--color-text-muted);
+        padding: 0.15rem 0.5rem;
+        background: var(--color-bg-secondary);
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-sm);
+        margin-bottom: 0.75rem;
+    }
+
+    .home-entry-card__title {
+        font-size: 0.95rem;
+        font-weight: 600;
+        line-height: 1.35;
+        color: var(--color-text);
+        margin: 0 0 0.35rem;
+    }
+
+    .home-entry-card__desc {
+        font-size: 0.8125rem;
+        line-height: 1.5;
+        color: var(--color-text-muted);
+        margin: 0;
+    }
+
+    .home-entry-card__arrow {
+        position: absolute;
+        top: 1.15rem;
+        right: 1.25rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--color-text-tertiary);
+        opacity: 0.6;
+        transition: transform var(--transition-fast), color var(--transition-fast), opacity var(--transition-fast);
+    }
+
+    .home-entry-card:hover .home-entry-card__arrow {
+        transform: translate(2px, -2px);
+        color: var(--color-accent);
+        opacity: 1;
+    }
+
+    @media (max-width: 640px) {
+        .home-footer-section {
+            margin-top: -0.5rem;
+        }
+
+        .home-divider {
+            margin-bottom: 1.35rem;
+        }
+
+        .home-entry-grid {
+            grid-template-columns: 1fr;
+            gap: 0.65rem;
+        }
+
+        .home-entry-card {
+            padding: 1rem 1.1rem;
+        }
+    }
+}

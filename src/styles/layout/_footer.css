@@ -1,0 +1,107 @@
+/* 全站页脚 */
+@layer components {
+    .site-footer {
+        margin-top: auto;
+        padding: 2.8rem 0 3.2rem;
+    }
+
+    .site-footer__inner {
+        max-width: var(--site-width);
+    }
+
+    .site-footer__stack,
+    .site-footer__meta,
+    .site-footer__beian {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .site-footer__stack {
+        flex-direction: column;
+        color: var(--color-text-tertiary);
+        font-size: 0.72rem;
+        line-height: 1.5;
+        text-align: center;
+    }
+
+    .site-footer__meta,
+    .site-footer__beian {
+        flex-wrap: wrap;
+        margin: 0;
+    }
+
+    .site-footer__group {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        column-gap: 0.2rem;
+    }
+
+    .site-footer__sep {
+        margin-inline: 0.3rem 0.1rem;
+    }
+
+    .site-footer__heart {
+        flex: none;
+        color: var(--color-brand-heart);
+        animation: site-footer-heartbeat 1.8s ease-in-out infinite;
+    }
+
+    .site-footer__pv {
+        font-variant-numeric: tabular-nums;
+    }
+
+    .site-footer__pv.is-hidden {
+        display: none;
+    }
+
+    .site-footer__beian {
+        margin-top: 0.65rem;
+    }
+
+    .site-footer__beian-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .site-footer__beian-icon {
+        width: 0.9rem;
+        height: 0.9rem;
+        object-fit: contain;
+    }
+
+    .site-footer__author,
+    .site-footer__beian a {
+        color: inherit;
+        text-decoration: none;
+        transition: color var(--transition-fast);
+    }
+
+    .site-footer__author:hover,
+    .site-footer__beian a:hover {
+        color: var(--color-text-muted);
+    }
+
+    .site-footer__beian-sep {
+        margin: 0 0.45rem;
+        color: var(--color-border);
+        user-select: none;
+    }
+
+    @keyframes site-footer-heartbeat {
+        0%, 60%, 100% { transform: scale(1); }
+        12% { transform: scale(1.08); }
+        24% { transform: scale(1); }
+        36% { transform: scale(1.05); }
+        48% { transform: scale(1); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .site-footer__heart {
+            animation: none;
+        }
+    }
+}

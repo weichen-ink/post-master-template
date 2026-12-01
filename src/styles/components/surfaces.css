@@ -1,0 +1,53 @@
+@layer components {
+    :is(.directive-card, .bookmark, .youtube-embed, .gallery-item, .media__frame, .directive-collapse, .directive-col) {
+        border: 1px solid var(--directive-border, var(--embed-border));
+        border-radius: var(--embed-radius);
+        background: var(--directive-bg, var(--embed-bg));
+        box-shadow: var(--directive-shadow, var(--shadow-soft));
+        transition:
+            transform var(--transition-base),
+            box-shadow var(--transition-base),
+            border-color var(--transition-base),
+            background-color var(--transition-base);
+    }
+
+    .dark {
+        --directive-bg: var(--color-surface-subtle);
+        --directive-border: var(--color-surface-border-subtle);
+        --directive-bg-hover: var(--color-surface-subtle-hover);
+    }
+
+    .media--lift {
+        --directive-shadow: 0 3px 8px rgb(0 0 0 / 12%);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        :is(.directive-card, .bookmark, .youtube-embed, .gallery-item, .media__frame, .directive-collapse, .directive-col):hover {
+            border-color: var(--embed-border-hover);
+            background-color: var(--directive-bg-hover, var(--embed-bg-hover));
+            box-shadow: var(--shadow-hover);
+            transform: var(--directive-hover-motion, translateY(-2px));
+        }
+    }
+
+    :is(.directive-card, .bookmark__link-overlay, .directive-collapse > summary, .youtube-embed__player, .youtube-embed__platform-btn, .youtube-embed__link, .directive-button):focus-visible,
+    :is(.gallery-item, .media__frame) > img.is-previewable:focus-visible {
+        outline: 2px solid var(--color-accent);
+        outline-offset: -3px;
+    }
+
+    .bookmark__link-overlay {
+        border-radius: inherit;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :is(.directive-card, .bookmark, .youtube-embed, .gallery-item, .media__frame, .directive-collapse, .directive-col) {
+            transition: none;
+            --directive-hover-motion: none;
+        }
+
+        .directive-collapse > summary::before {
+            transition: none;
+        }
+    }
+}

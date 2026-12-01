@@ -1,0 +1,97 @@
+{
+  "nodes": [
+    {
+      "id": "/posts/digital-garden-workflow",
+      "name": "如何打理一座持续生长的数字花园",
+      "path": "/posts/digital-garden-workflow",
+      "group": 1,
+      "val": 1
+    },
+    {
+      "id": "/posts/welcome-to-post-master",
+      "name": "快速上手 Post Master 工作流",
+      "path": "/posts/welcome-to-post-master",
+      "group": 1,
+      "val": 1
+    },
+    {
+      "id": "/",
+      "name": "首页",
+      "path": "/",
+      "group": 1,
+      "val": 1
+    },
+    {
+      "id": "/about",
+      "name": "关于本站",
+      "path": "/about",
+      "group": 2,
+      "val": 1
+    },
+    {
+      "id": "/friends",
+      "name": "朋友们",
+      "path": "/friends",
+      "group": 2,
+      "val": 1
+    },
+    {
+      "id": "/demo",
+      "name": "Markdown 与 Shortcode 演示",
+      "path": "/demo",
+      "group": 2,
+      "val": 1
+    },
+    {
+      "id": "/books/example-finished",
+      "name": "卡片笔记写作法",
+      "path": "/books/example-finished",
+      "group": 3,
+      "val": 1
+    },
+    {
+      "id": "/books/example-reading",
+      "name": "设计中的设计",
+      "path": "/books/example-reading",
+      "group": 3,
+      "val": 1
+    },
+    {
+      "id": "/books/example-wishlist",
+      "name": "写作是门手艺",
+      "path": "/books/example-wishlist",
+      "group": 3,
+      "val": 1
+    }
+  ],
+  "links": [
+    {
+      "source": "/posts/digital-garden-workflow",
+      "target": "/posts/welcome-to-post-master"
+    },
+    {
+      "source": "/posts/digital-garden-workflow",
+      "target": "/about"
+    },
+    {
+      "source": "/posts/welcome-to-post-master",
+      "target": "/posts/digital-garden-workflow"
+    },
+    {
+      "source": "/posts/welcome-to-post-master",
+      "target": "/demo"
+    },
+    {
+      "source": "/",
+      "target": "/posts/welcome-to-post-master"
+    },
+    {
+      "source": "/",
+      "target": "/posts/digital-garden-workflow"
+    },
+    {
+      "source": "/demo",
+      "target": "/posts/welcome-to-post-master"
+    }
+  ]
+}

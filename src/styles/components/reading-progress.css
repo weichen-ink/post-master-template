@@ -1,0 +1,23 @@
+@layer components {
+    .reading-progress {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        z-index: 100; /* 置于视口最顶端（天花板），滚动时永远不切断文字 */
+        background: transparent;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+        pointer-events: none;
+    }
+
+    .reading-progress-bar {
+        height: 100%;
+        width: 0%;
+        background: var(--color-progress-bar);
+        box-shadow: none;
+        transition: width 0.1s ease-out;
+        border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    }
+}

@@ -1,0 +1,62 @@
+---
+import { ui } from "../i18n";
+import "../styles/components/back-to-top.css";
+
+---
+
+<button id="back-to-top" aria-label={ui("返回顶部", "Back to top")} class="back-to-top">
+  <svg
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  >
+    <path d="M18 15l-6-6-6 6"></path>
+  </svg>
+</button>
+
+<script>
+  function initBackToTop() {
+    const button = document.getElementById("back-to-top");
+    if (!button) return;
+
+    const toggleVisibility = () => {
+      if (window.scrollY > 300) {
+        button.classList.add("visible");
+      } else {
+        button.classList.remove("visible");
+      }
+    };
+
+    const scrollToTop = () => {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({
+        top: 0,
+        behavior: reduce ? "auto" : "smooth",
+      });
+    };
+
+    // Performance: Use passive listener；先移除上一页遗留处理器，避免切换时累积
+    if (window.__backToTopHandler) {
+      window.removeEventListener("scroll", window.__backToTopHandler);
+    }
+    window.__backToTopHandler = toggleVisibility;
+    window.addEventListener("scroll", toggleVisibility, { passive: true });
+    button.addEventListener("click", scrollToTop);
+
+    // Initial check
+    toggleVisibility();
+  }
+
+  // Initialize on load and on page transition (View Transitions)
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initBackToTop);
+  } else {
+    initBackToTop();
+  }
+  document.addEventListener("astro:page-load", initBackToTop);
+</script>

@@ -1,0 +1,83 @@
+/* 错误页 error-view（404 等） */
+@layer components {
+
+    .error-view {
+        position: relative;
+        max-width: 38rem;
+        margin: 0 auto;
+        padding: 4.25rem 0 3.25rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.95rem;
+        text-align: center;
+    }
+
+    .error-view__code {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        font-family: var(--font-mono);
+        font-size: clamp(5.1rem, 15vw, 6.8rem);
+        line-height: 1;
+        letter-spacing: 0.06em;
+        color: var(--color-surface-divider-subtle);
+        font-weight: 400;
+        pointer-events: none;
+        user-select: none;
+    }
+
+    .error-view__title {
+        position: relative;
+        z-index: 1;
+        margin-top: 4.15rem;
+        font-size: clamp(1.55rem, 2.8vw, 1.86rem);
+        line-height: 1.26;
+        color: var(--color-text-secondary);
+        font-family: var(--font-serif);
+        font-weight: 500;
+        letter-spacing: -0.012em;
+    }
+
+    .error-view__desc {
+        position: relative;
+        z-index: 1;
+        width: 100%;
+        max-width: none;
+        color: var(--color-text-muted);
+        font-size: 0.98rem;
+        line-height: 1.9;
+    }
+
+    .error-view__actions {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        justify-content: center;
+        gap: 0.75rem;
+        padding-top: 0.45rem;
+    }
+
+    .button-link {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.62rem;
+        padding: 0 1rem;
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--color-border);
+        background: var(--color-bg-card);
+        color: var(--color-text-secondary);
+        font-size: 0.86rem;
+    }
+
+    .button-link:hover {
+        background: var(--color-bg-secondary);
+    }
+
+    .dark .error-view__code {
+        color: var(--color-surface-divider-subtle);
+    }
+
+}

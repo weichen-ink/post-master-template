@@ -1,0 +1,322 @@
+---
+import "../styles/components/link-preview.css";
+---
+
+<div id="link-preview" class="link-preview" aria-hidden="true">
+    <div class="preview-inner">
+        <div class="preview-loading" id="preview-loading">
+            <div class="loading-spinner"></div>
+        </div>
+        <div class="preview-content prose" id="preview-content">
+            <!-- Content injected via JS -->
+        </div>
+    </div>
+</div>
+
+<script>
+    let cache = new Map();
+    let hoverTimer: NodeJS.Timeout | null = null;
+    let closeTimer: NodeJS.Timeout | null = null;
+    let activeLink: HTMLAnchorElement | null = null;
+    let currentUrl: string | null = null; // Track current URL for scroll saving
+    let abortController: AbortController | null = null;
+
+    const PREVIEW_DELAY = 0; // Instant open
+    const BRIDGE_DELAY = 300; // 悬浮桥接时间，最佳实践通常在 250ms 到 400ms 之间
+    const POPUP_EXIT_DELAY = 150; // Quicker close when leaving card
+
+    function escapeHtml(value: string) {
+        return value
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function initLinkPreview() {
+        const preview = document.getElementById("link-preview");
+        const content = document.getElementById("preview-content");
+        const loading = document.getElementById("preview-loading");
+        if (!preview || !content || !loading) return;
+
+        // Helper: Save Scroll Position
+        const saveScroll = () => {
+            if (currentUrl && cache.has(currentUrl)) {
+                const entry = cache.get(currentUrl);
+                entry.scroll = content.scrollTop;
+            }
+        };
+
+        // Helper: Hide Preview
+        const hidePreview = () => {
+            saveScroll(); // Save scroll before hiding
+            preview.classList.remove("active");
+            if (abortController) {
+                abortController.abort();
+                abortController = null;
+            }
+            activeLink = null;
+        };
+
+        // Helper: Show Preview at Position
+        const showPreview = (
+            url: string,
+            html: string,
+            rect: DOMRect,
+            element: HTMLAnchorElement,
+        ) => {
+            // Save previous scroll if switching directly
+            if (currentUrl !== url) {
+                saveScroll();
+            }
+
+            currentUrl = url;
+            content.innerHTML = html;
+
+            // Restore scroll
+            const entry = cache.get(url);
+            content.scrollTop = entry?.scroll || 0;
+
+            loading.classList.remove("show");
+
+            // Positioning Logic used to be simple, now needs to be robust
+            const gap = 12;
+            const viewportHeight = window.innerHeight;
+            const viewportWidth = window.innerWidth;
+            const previewHeight = preview.offsetHeight;
+            const previewWidth = preview.offsetWidth;
+
+            // 1. Try Above
+            let top = rect.top - previewHeight - gap;
+            let left = rect.left;
+
+            // 2. If overflow top, try below
+            if (top < 10) {
+                top = rect.bottom + gap;
+
+                // 3. If overflow bottom too, check which side has more space
+                if (top + previewHeight > viewportHeight - 10) {
+                    const spaceAbove = rect.top;
+                    const spaceBelow = viewportHeight - rect.bottom;
+
+                    if (spaceAbove > spaceBelow) {
+                        // Force Above, clamp height
+                        top = 10;
+                        const availableHeight = rect.top - 20;
+                        preview.style.maxHeight = `${Math.min(viewportHeight * 0.65, availableHeight)}px`;
+                    } else {
+                        // Force Below, clamp height
+                        top = rect.bottom + gap;
+                        const availableHeight = viewportHeight - top - 10;
+                        preview.style.maxHeight = `${Math.min(viewportHeight * 0.65, availableHeight)}px`;
+                    }
+                } else {
+                    // Fits below freely, reset max-height in case it was modified
+                    preview.style.maxHeight = "65vh";
+                }
+            } else {
+                // Fits above freely
+                preview.style.maxHeight = "65vh";
+            }
+
+            // 4. Horizontal containment
+            if (left + previewWidth > viewportWidth - 20) {
+                left = viewportWidth - previewWidth - 20;
+            }
+            if (left < 10) left = 10;
+
+            preview.style.top = `${top}px`;
+            preview.style.left = `${left}px`;
+            preview.classList.add("active");
+        };
+
+        // Helper: Execute Fetch
+        const fetchContent = async (
+            url: string,
+            linkRect: DOMRect,
+            linkEl: HTMLAnchorElement,
+        ) => {
+            loading.classList.add("show");
+            // Pre-position loading state near the link
+            // Set temporary generic data to size the box?
+            // Or just show spinner. For now, let's just use what we have or existing size.
+            // Better: Show box with spinner at estimated position
+
+            // For now, let's NOT show the box until we have data or at least loading started?
+            // Let's show box with spinner
+            const gap = 12;
+            let top = linkRect.top - 200 - gap; // Estimate height
+            let left = linkRect.left;
+            /* Simple positioning for initial loader */
+            if (linkRect.top < 250) top = linkRect.bottom + gap;
+            if (left + 300 > window.innerWidth)
+                left = window.innerWidth - 300 - 20;
+            preview.style.top = `${top}px`;
+            preview.style.left = `${left}px`;
+            //   preview.classList.add("active"); // Don't show empty box yet immediately if we want smooth valid content?
+            // User asked for "Fetch on Hover".
+            // Let's show loading only if it takes more than 100ms?
+            // For simplicity: Wait for fetch.
+
+            try {
+                if (cache.has(url)) {
+                    const entry = cache.get(url);
+                    showPreview(url, entry.html, linkRect, linkEl);
+                    return;
+                }
+
+                abortController = new AbortController();
+                const res = await fetch(url, {
+                    signal: abortController.signal,
+                });
+                if (!res.ok) throw new Error("Fetch failed");
+
+                const text = await res.text();
+                const doc = new DOMParser().parseFromString(text, "text/html");
+
+                // Extract Content
+                // 1. Title
+                const title = doc.querySelector("h1")?.innerText || doc.title;
+                // 2. Content
+                // Try to find .prose or article
+                let bodyContent = doc.querySelector(".prose");
+                if (!bodyContent) bodyContent = doc.querySelector("article");
+
+                let finalHtml = "";
+
+                if (bodyContent) {
+                    const previewClone = bodyContent.cloneNode(true);
+                    if (previewClone instanceof HTMLElement) {
+                        previewClone
+                            .querySelectorAll(
+                                [
+                                    "video",
+                                    "iframe",
+                                    "video-player",
+                                ].join(", "),
+                            )
+                            .forEach((node) => node.remove());
+
+                        // Keep embeds out of the hover layer; normal content should stay visible.
+                    }
+
+                    finalHtml = `<h1>${escapeHtml(title)}</h1>` + (previewClone instanceof HTMLElement
+                        ? previewClone.innerHTML
+                        : bodyContent.innerHTML);
+                } else {
+                    // Fallback to meta description
+                    const desc = doc
+                        .querySelector('meta[name="description"]')
+                        ?.getAttribute("content");
+                    finalHtml = `<h1>${escapeHtml(title)}</h1><p>${escapeHtml(desc || "No preview available.")}</p>`;
+                }
+
+                // Cache structure: { html, scroll }
+                cache.set(url, { html: finalHtml, scroll: 0 });
+                showPreview(url, finalHtml, linkRect, linkEl);
+            } catch (err) {
+                if ((err as Error)?.name === "AbortError") return;
+                loading.classList.remove("show");
+                console.error(err);
+            }
+        };
+
+        // Event Delegation: MouseOver on Links
+        document.body.addEventListener("mouseover", (e) => {
+            // Mobile Guard: Disable on touch devices
+            if (window.matchMedia && window.matchMedia("(hover: none)").matches)
+                return;
+
+            const target = (e.target as Element).closest("a");
+            // Filter Logic
+            if (
+                !target ||
+                !target.href ||
+                target.hostname !== window.location.hostname ||
+                !target.closest(".prose") || // STRICT SCOPE: Only inside article body
+                target.closest(".toc") || // Exclude TOC
+                target.closest(".link-preview") || // Exclude links inside preview
+                target.closest(".directive-card") || // Exclude shortcode cards
+                target.closest(".directive-button") || // Exclude shortcode buttons
+                target.getAttribute("href")?.startsWith("#") // Exclude anchors
+            ) {
+                return;
+            }
+
+            // Stop any pending close
+            if (closeTimer) {
+                clearTimeout(closeTimer);
+                closeTimer = null;
+            }
+
+            // Fast Switch: Check if preview is already showing content
+            const isPreviewActive = preview.classList.contains("active");
+            const delay = isPreviewActive ? 0 : PREVIEW_DELAY; // Immediate switch if active
+
+            // Start Open Timer
+            if (activeLink !== target) {
+                if (hoverTimer) clearTimeout(hoverTimer);
+                hoverTimer = setTimeout(() => {
+                    activeLink = target;
+                    fetchContent(
+                        target.href,
+                        target.getBoundingClientRect(),
+                        target,
+                    );
+                }, delay);
+            }
+        });
+
+        // Event: MouseOut on Links
+        document.body.addEventListener("mouseout", (e) => {
+            const target = (e.target as Element).closest("a");
+            if (!target) return;
+            // Ignore links inside the preview itself to prevent accidental closing while reading
+            if (target.closest(".link-preview")) return;
+
+            if (hoverTimer) {
+                clearTimeout(hoverTimer);
+                hoverTimer = null;
+                // Don't set activeLink null here, wait for close timer
+            }
+
+            // Start Close Timer (Bridge Delay)
+            closeTimer = setTimeout(() => {
+                hidePreview();
+            }, BRIDGE_DELAY);
+        });
+
+        // Preview Hover Logic (The Bridge)
+        preview.addEventListener("mouseenter", () => {
+            if (closeTimer) clearTimeout(closeTimer);
+        });
+
+        preview.addEventListener("mouseleave", () => {
+            closeTimer = setTimeout(() => {
+                hidePreview();
+            }, POPUP_EXIT_DELAY);
+        });
+
+        // Click Outside to Close
+        // Attach to body so it gets cleaned up automatically on View Transition page swap
+        document.body.addEventListener("click", (e) => {
+            const target = e.target as Element;
+            const isLink = target.closest("a");
+            const isPreview = target.closest(".link-preview");
+
+            if (!isLink && !isPreview) {
+                hidePreview();
+            }
+        });
+
+        // Cleanup on page transitions?
+        // Not needed strictly as initLinkPreview is called again, but old listeners might persist if not careful?
+        // Astro ViewTransitions usually replaces body, so listeners on body might be lost or need re-attaching.
+        // We used document.body... wait, if body is swapped, we need to re-attach.
+        // If using 'astro:page-load', it handles re-run.
+    }
+
+    document.addEventListener("astro:page-load", initLinkPreview);
+    document.addEventListener("DOMContentLoaded", initLinkPreview);
+</script>

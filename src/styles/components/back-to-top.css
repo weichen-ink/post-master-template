@@ -1,0 +1,49 @@
+@layer components {
+    .back-to-top {
+        position: fixed;
+        bottom: 1.5rem;
+        right: 1.5rem;
+        width: var(--btn-floating-size);
+        height: var(--btn-floating-size);
+        border-radius: var(--radius-circle);
+        background: var(--floating-button-bg);
+        backdrop-filter: blur(8px);
+        border: 1px solid var(--floating-button-border);
+        color: var(--color-text-muted);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(10px);
+        transition: opacity var(--transition-base), visibility var(--transition-base), transform var(--transition-base), background-color var(--transition-base), color var(--transition-base), box-shadow var(--transition-base);
+        z-index: 900;
+        box-shadow: var(--shadow-floating);
+        -webkit-tap-highlight-color: transparent;
+        will-change: transform, opacity;
+        touch-action: manipulation;
+    }
+
+    .back-to-top.visible {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+    }
+
+    .back-to-top:hover {
+        background: var(--floating-button-bg-hover);
+        color: var(--color-text);
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-floating-hover);
+    }
+
+    /* 暗色模式：常规 + 高亮颜色与顶部导航文字色一致 */
+    .dark .back-to-top {
+        color: var(--color-text-secondary);
+    }
+
+    .dark .back-to-top:hover {
+        color: var(--color-topbar-link-active);
+    }
+}

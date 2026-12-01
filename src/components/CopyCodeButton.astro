@@ -1,0 +1,113 @@
+---
+import "../styles/components/copy-code-button.css";
+---
+
+<script>
+  import { ui } from "../i18n";
+
+  declare global {
+    interface Window {
+      hasInitCopyCodeListener?: boolean;
+    }
+  }
+  // @ts-nocheck
+  const COPY_RESET_DELAY = 2000;
+
+  async function copyCodeText(text: string) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (err) {
+        /* ignore */
+      }
+    }
+
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.style.cssText = "position:fixed;top:0;left:0;opacity:0;";
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+
+    try {
+      return document.execCommand("copy");
+    } catch (err) {
+      return false;
+    } finally {
+      document.body.removeChild(textArea);
+    }
+  }
+
+  function showCopiedState(copyBtn: HTMLElement) {
+    const copyIcon = copyBtn.querySelector(".copy-icon") as HTMLElement | null;
+    const checkIcon = copyBtn.querySelector(".check-icon") as HTMLElement | null;
+
+    if (!copyIcon || !checkIcon) return;
+
+    copyIcon.classList.add("is-hidden");
+    checkIcon.classList.remove("is-hidden");
+    copyBtn.classList.add("copied");
+
+    setTimeout(() => {
+      copyIcon.classList.remove("is-hidden");
+      checkIcon.classList.add("is-hidden");
+      copyBtn.classList.remove("copied");
+    }, COPY_RESET_DELAY);
+  }
+
+  // Initialize on load
+  // 使用 astro:page-load 处理 View Transitions 重复初始化问题
+  if (!window.hasInitCopyCodeListener) {
+    window.hasInitCopyCodeListener = true;
+
+    document.addEventListener("click", async (e) => {
+      const target = e.target as HTMLElement;
+      const copyBtn = target.closest(".copy-code-btn");
+      if (!copyBtn) return;
+
+      const pre = copyBtn.closest("pre");
+      if (!pre) return;
+
+      const code = pre.querySelector("code")?.textContent || "";
+      const success = await copyCodeText(code);
+
+      if (success) {
+        showCopiedState(copyBtn as HTMLElement);
+      }
+    });
+  }
+
+  function injectCopyButtons() {
+    const codeBlocks = document.querySelectorAll("pre");
+    codeBlocks.forEach((pre) => {
+      if (pre.classList.contains("mermaid")) return;
+      if (pre.querySelector(".copy-code-btn")) return; // 避免重复注入
+
+      pre.style.position = "relative";
+      const language = pre.dataset.language || "text";
+
+      const langLabel = document.createElement("div");
+      langLabel.className = "code-lang-label";
+      langLabel.textContent = language.toUpperCase();
+      pre.appendChild(langLabel);
+
+      const copyBtn = document.createElement("button");
+      copyBtn.className = "copy-code-btn";
+      copyBtn.ariaLabel = ui("复制代码", "Copy code");
+      copyBtn.innerHTML = `
+        <svg class="copy-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+        <svg class="check-icon is-hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      `;
+      pre.appendChild(copyBtn);
+    });
+  }
+
+  document.addEventListener("astro:page-load", injectCopyButtons);
+  document.addEventListener("DOMContentLoaded", injectCopyButtons);
+</script>

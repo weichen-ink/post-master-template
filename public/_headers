@@ -1,0 +1,29 @@
+# Default: Fresh HTML & clean security headers (compatible with custom Artalk/analytics hosts)
+/*
+  Cache-Control: public, max-age=0, must-revalidate
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: no-referrer-when-downgrade
+  Content-Security-Policy: object-src 'none'; base-uri 'self'; frame-ancestors 'self';
+
+# Immutable assets (hashed filenames from build)
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Local media assets
+/media/*
+  Cache-Control: public, max-age=604800
+
+# Static assets in public folder
+/favicon.svg
+  Cache-Control: public, max-age=86400
+
+# Pagefind search assets
+/pagefind/*
+  Cache-Control: public, max-age=3600
+
+# Sitemap and XML
+/*.xml
+  Cache-Control: public, max-age=0, must-revalidate
+  X-Content-Type-Options: nosniff

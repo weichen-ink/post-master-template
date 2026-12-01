@@ -1,0 +1,119 @@
+/* 列表与卡片：分类导航 / list-section / SectionHeading / card-grid */
+@layer components {
+    /* ── 分类快速导航（锚点 chips）—— 间距与首页过滤区统一 ── */
+    .category-nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 0.5rem 0.55rem;
+        margin: 0 0 var(--filter-divider-to-content);
+        padding-bottom: var(--filter-chips-to-divider);
+        border-bottom: 1px solid var(--color-border);
+        border-image: var(--divider-fade) 1;
+    }
+
+    /* chip 基础样式 + chip 内数字：见下方合并规则 .filter-tag/.category-nav__chip 与 __count */
+
+    /* ── 列表分区容器：分类总览 / 全部文章年份 / 分类详情年份 共用一套间距与分割线 ── */
+    .list-section {
+        scroll-margin-top: 5.5rem; /* 锚点跳转时避开吸顶导航 */
+    }
+
+    /* 分区之间：上方留白 + 渐隐分割线 + 分割线到标题的间距（首个分区不画）*/
+    .list-section + .list-section {
+        margin-top: var(--section-gap);
+        padding-top: 1.4rem;
+        border-top: 1px solid var(--color-border);
+        border-image: var(--divider-fade) 1;
+    }
+
+    /* 筛选后第一个可见分区不画分割线 */
+    .list-section.is-section-lead {
+        margin-top: 0;
+        padding-top: 0;
+        border-top: 0;
+    }
+
+    .list-section.is-hidden {
+        display: none;
+    }
+
+    /* 分类页「全部」视图：每个分类只预览前 8 张（其余仍在 DOM 中，筛选时展开）*/
+    .category-list:not(.is-filtered) .list-section .card-grid > .home-card:nth-child(n + 9) {
+        display: none;
+    }
+
+    /* 分类页筛选某一分类时：隐藏分区小标题，只留筛选出的文章 */
+    .category-list.is-filtered .section-heading {
+        display: none;
+    }
+
+    /* ── SectionHeading：分区标题唯一来源（分类标题 / 年份标题共用）── */
+    .section-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.4rem 1rem;
+        margin: 0;
+    }
+
+    .section-heading__title {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin: 0;
+        font-size: var(--section-title-size);
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        line-height: 1.2;
+        color: var(--color-text);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .section-heading__title a {
+        color: inherit;
+        transition: color var(--transition-fast);
+    }
+
+    .section-heading__title a:hover {
+        color: var(--color-accent);
+    }
+
+    /* .section-heading__count 样式见下方"统一计数徽章"规则 */
+
+    .section-heading__action {
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.9rem;
+        color: var(--prose-link-internal-color);
+        text-decoration: underline;
+        text-decoration-color: var(--prose-link-decoration);
+        text-underline-offset: 0.22em;
+        text-decoration-thickness: 1px;
+        transition: color var(--transition-fast), text-decoration-color var(--transition-fast);
+    }
+
+    .section-heading__action:hover {
+        color: var(--prose-link-hover);
+        text-decoration-color: var(--prose-link-decoration-hover);
+    }
+
+    /* ── 卡片网格：唯一来源（首页 / 全部文章 / 归档 / 分类）── */
+    .card-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: var(--card-grid-row-gap) var(--card-grid-col-gap);
+    }
+
+    /* 分区标题到卡片网格的间距（标题贴近其内容）*/
+    .list-section .card-grid {
+        margin-top: 1.2rem;
+    }
+
+    .category-list {
+        display: flex;
+        flex-direction: column;
+    }
+
+}

@@ -30,7 +30,7 @@
     "astro-compress": "^2.4.0",
     "force-graph": "^1.51.2",
     "github-slugger": "^2.0.0",
-    "image-size": "^2.1.0",
+    "image-size": "^2.2.0",
     "markdown-it": "^15.0.3",
     "mermaid": "^12.3.0",
     "photoswipe": "^5.4.4",

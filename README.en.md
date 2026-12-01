@@ -2,7 +2,7 @@
 
 [简体中文](./README.md) · **English** · [Companion Plugin (Post Master)](https://github.com/weichen-ink/post-master) · [Issues](https://github.com/weichen-ink/post-master-template/issues)
 
-> **An open-source digital garden and blog template built for Obsidian writers** — with native wikilinks, a knowledge graph, a reading bookshelf, and rich layout blocks, powered by [Post Master](https://github.com/weichen-ink/post-master).
+> **A free, open-source alternative to Obsidian Publish (companion site template)** — with native wikilinks, an interactive knowledge graph, full-text search, a reading bookshelf, and rich layout blocks, powered by [Post Master](https://github.com/weichen-ink/post-master) for free deployment on Vercel, Cloudflare Pages, or GitHub Pages.
 
 ---
 

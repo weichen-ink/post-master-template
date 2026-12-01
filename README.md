@@ -2,7 +2,7 @@
 
 **简体中文** · [English](./README.en.md) · [配套插件（信使）](https://github.com/weichen-ink/post-master) · [问题反馈](https://github.com/weichen-ink/post-master-template/issues)
 
-> **为 Obsidian 写作者打造的数字花园与个人博客模板** — 原生兼容双链图谱、书架管理与可视化排版组件，配套 [信使（Post Master）](https://github.com/weichen-ink/post-master) 一键发布。
+> **Obsidian Publish 的免费开源替代方案（配套站点模板）** — 原生兼容双链图谱、全文搜索、书架管理与可视化排版组件，搭配 [信使（Post Master）](https://github.com/weichen-ink/post-master) 一键免费发布到 Vercel / Cloudflare Pages / GitHub Pages。
 
 ---
 

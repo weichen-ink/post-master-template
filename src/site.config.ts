@@ -87,7 +87,7 @@ export interface SiteConfig {
     };
 }
 
-const raw = (rawSiteConfig ?? {}) as Partial<SiteConfig>;
+const raw = (rawSiteConfig ?? {}) as unknown as Partial<SiteConfig>;
 
 const rawDefaultView = raw.content?.homeDefaultView;
 const homeDefaultView: 'latest' | 'hot' | 'recommended' =

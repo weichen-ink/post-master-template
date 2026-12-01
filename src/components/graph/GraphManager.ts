@@ -74,7 +74,9 @@ export class GraphManager {
     const bySuffix = this.rawData.nodes.find(
       n => n.path === `/posts/${centerSlugOrPath}` || n.path === `/${centerSlugOrPath}` || n.path === `/books/${centerSlugOrPath}`
     );
-    return bySuffix ? bySuffix.id : centerSlugOrPath;
+    if (bySuffix) return bySuffix.id;
+    const byName = this.rawData.nodes.find(n => n.name === centerSlugOrPath);
+    return byName ? byName.id : centerSlugOrPath;
   }
 
   /**

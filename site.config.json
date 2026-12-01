@@ -68,8 +68,18 @@
   },
   "watermark": {
     "enabled": false,
+    "type": "text",
+    "position": "bottom-right",
+    "opacity": 0.65,
+    "scale": 0.16,
+    "margin": 24,
+    "minWidth": 1000,
     "text": "",
-    "minWidth": 1000
+    "image": "",
+    "imageDark": "",
+    "autoContrast": true,
+    "color": "#ffffff",
+    "colorDark": "#111827"
   },
   "dev": {
     "allowedHosts": []

@@ -124,6 +124,14 @@ const postStatsPath =
         : contentType === "book"
           ? `/books/${entrySlug}`
           : normalizePathname(Astro.url.pathname);
+const currentGraphKey = (() => {
+    const base = (import.meta.env.BASE_URL || "/").replace(/\/+$/, "");
+    let p = normalizePathname(Astro.url.pathname);
+    if (base && base !== "/" && (p === base || p.startsWith(`${base}/`))) {
+        p = p.slice(base.length) || "/";
+    }
+    return p === "/" ? "/" : entrySlug;
+})();
 
 async function resolvePreloadCandidate(
     src: string,
@@ -320,7 +328,7 @@ if (isArticleLike) {
                 {
                     showGraph && (
                         <section class="content-wrap article-graph-section">
-                            <GraphSidebarWidget currentSlug={getEntrySlug(content)} />
+                            <GraphSidebarWidget currentSlug={currentGraphKey} />
                         </section>
                     )
                 }

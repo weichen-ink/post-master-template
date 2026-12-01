@@ -69,8 +69,18 @@ export interface SiteConfig {
     };
     watermark: {
         enabled: boolean;
-        text: string;
+        type: 'text' | 'image' | 'tile';
+        position: 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left' | 'center';
+        opacity: number;
+        scale: number;
+        margin: number;
         minWidth: number;
+        text: string;
+        image: string;
+        imageDark: string;
+        autoContrast: boolean;
+        color: string;
+        colorDark: string;
     };
     dev: {
         allowedHosts: string[];
@@ -139,8 +149,24 @@ export const siteConfig: SiteConfig = {
     },
     watermark: {
         enabled: Boolean(raw.watermark?.enabled),
+        type: raw.watermark?.type === 'image' || raw.watermark?.type === 'tile' ? raw.watermark.type : 'text',
+        position:
+            raw.watermark?.position === 'bottom-left' ||
+            raw.watermark?.position === 'top-right' ||
+            raw.watermark?.position === 'top-left' ||
+            raw.watermark?.position === 'center'
+                ? raw.watermark.position
+                : 'bottom-right',
+        opacity: Math.min(1, Math.max(0.05, Number(raw.watermark?.opacity) || 0.65)),
+        scale: Math.min(0.5, Math.max(0.05, Number(raw.watermark?.scale) || 0.16)),
+        margin: Math.max(0, Number(raw.watermark?.margin ?? 24) || 0),
+        minWidth: Math.max(0, Number(raw.watermark?.minWidth) || 1000),
         text: raw.watermark?.text ?? '',
-        minWidth: Number(raw.watermark?.minWidth) || 1000,
+        image: raw.watermark?.image ?? '',
+        imageDark: raw.watermark?.imageDark ?? '',
+        autoContrast: raw.watermark?.autoContrast !== false,
+        color: raw.watermark?.color || '#ffffff',
+        colorDark: raw.watermark?.colorDark || '#111827',
     },
     dev: {
         allowedHosts: Array.isArray(raw.dev?.allowedHosts) ? raw.dev.allowedHosts : [],

@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   build:
+    if: vars.POST_MASTER_ENABLE_PAGES == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

@@ -14,6 +14,28 @@ for var_name in "${required_vars[@]}"; do
   fi
 done
 
+# 防呆：--delete 会清理目标目录中的多余文件，目标必须是站点专用的绝对路径目录
+target_trimmed="${VPS_TARGET_DIR%/}"
+case "${target_trimmed}" in
+  /*) ;;
+  *)
+    echo "VPS_TARGET_DIR must be an absolute path (got: ${VPS_TARGET_DIR})" >&2
+    exit 1
+    ;;
+esac
+if [[ "${target_trimmed}" == *".."* ]] || [[ ! "${target_trimmed}" =~ ^/[^/]+/[^/]+ ]]; then
+  echo "Refusing unsafe VPS_TARGET_DIR '${VPS_TARGET_DIR}': use a dedicated site directory at least two levels deep (e.g. /var/www/my-site)." >&2
+  exit 1
+fi
+case "${target_trimmed}" in
+  /bin|/boot|/dev|/etc|/home|/lib*|/opt|/proc|/root|/run|/sbin|/srv|/sys|/tmp|/usr|/var|/var/www|/home/*|/root/*)
+    if [[ "${target_trimmed}" != /home/*/* && "${target_trimmed}" != /root/*/* && "${target_trimmed}" != /var/www/* ]]; then
+      echo "Refusing unsafe VPS_TARGET_DIR '${VPS_TARGET_DIR}': use a dedicated site directory." >&2
+      exit 1
+    fi
+    ;;
+esac
+
 SOURCE_DIR="${SOURCE_DIR:-dist}"
 VPS_PORT="${VPS_PORT:-22}"
 SSH_KEY_PATH="${SSH_KEY_PATH:-}"

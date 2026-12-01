@@ -81,7 +81,7 @@ ssh-keyscan -H your-vps-host
 
 | 名称 | 默认值 | 说明 |
 | --- | --- | --- |
-| `RSYNC_DELETE` | `true` | 是否删除远端多余文件 |
+| `RSYNC_DELETE` | `true` | 是否删除远端多余文件（保持线上与仓库一致，已删除/撤回的文章也会下线）。`VPS_TARGET_DIR` 必须是站点专用的绝对路径目录，脚本会拒绝 `/`、`/var/www`、`/home/user` 这类过浅路径 |
 
 如果你不希望删除远端已有文件，设置为：
 

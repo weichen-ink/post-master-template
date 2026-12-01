@@ -1,56 +1,63 @@
-# Post Master Template
+# 🌿 Post Master Template
 
-[简体中文](./README.md) | English
+[简体中文](./README.md) · **English** · [Companion Plugin (Post Master)](https://github.com/weichen-ink/post-master) · [Issues](https://github.com/weichen-ink/post-master-template/issues)
 
-**Post Master Template** is the companion open-source blog and digital garden template for the [Post Master](https://github.com/weichen-ink/post-master) Obsidian plugin—built with native support for wikilinks, a knowledge graph, a reading bookshelf, and rich layout blocks.
-
----
-
-## Who It’s For
-
-- **Obsidian writers using Post Master**: Drop in your notes and attachments with zero friction to get a clean, fast personal site out of the box.
-- **Digital gardeners**: Go beyond chronological blog posts with standalone pages, a structured reading bookshelf, and interconnected wikilinks.
-- **Writers who don’t want to maintain a custom frontend**: All site settings live in a single `site.config.json` that you can edit directly inside Obsidian, with automatic deployments on Vercel or Cloudflare Pages.
+> **An open-source digital garden and blog template built for Obsidian writers** — with native wikilinks, a knowledge graph, a reading bookshelf, and rich layout blocks, powered by [Post Master](https://github.com/weichen-ink/post-master).
 
 ---
 
-## Key Features
+## 🎯 Who It’s For
 
-- **Native Obsidian Compatibility**: Understands `[[wikilinks]]`, callouts, Mermaid diagrams, and local attachments, automatically generating backlinks and an interactive site graph.
-- **Three Built-In Collections**: Organizes content into **Posts (`posts`)**, **Pages (`pages`)**, and **Books (`books`)** based on the `type` field in note frontmatter.
-- **Rich Layout Components**: Shares the exact same syntax and styling as the Post Master plugin—supporting multi-column layouts, collapsible panels, media-with-text, galleries, card grids, bookmark cards, buttons, and YouTube/Bilibili embeds.
-- **Search, Comments & Media Polish**: Ships with Pagefind static full-text search, PhotoSwipe image lightbox, optional Artalk comments, and automatic image watermarking.
-- **Bilingual Interface**: Supports Simplified Chinese and English, switchable via `site.config.json` or Post Master’s Website Settings.
+| Audience | What You Get |
+| --- | --- |
+| 📝 **Obsidian writers** | Keep writing in native Obsidian Markdown—`[[wikilinks]]`, callouts, Mermaid diagrams, and local attachments work out of the box |
+| 🌌 **Digital gardeners** | Three built-in collections (Posts, Pages, Books), plus an interactive graph view and automatic backlinks |
+| 🛠️ **Writers who skip frontend upkeep** | Every site option lives in `site.config.json` and can be edited visually inside Post Master, with auto-deployments on every push |
 
 ---
 
-## Quick Setup
+## ✨ Key Features
+
+| Area | Highlights |
+| --- | --- |
+| 🔗 **Native Obsidian syntax** | `[[wikilinks]]`, callouts, Mermaid diagrams, footnotes, code-block copy buttons, and automatic backlinks & site graph |
+| 🧩 **8 isomorphic layout blocks** | Multi-column layouts, collapsible panels, media-with-text, grid/fluid/bento galleries, card grids, bookmark cards, buttons, and YouTube/Bilibili embeds |
+| 🔍 **Search & reading polish** | Pagefind static full-text search, PhotoSwipe image lightbox, table of contents, reading progress bar, and RSS feed |
+| 💬 **Comments & watermarking** | Optional Artalk comments and automatic watermarking for large article images—no code edits needed |
+| 🌍 **Bilingual interface** | Switch between Simplified Chinese and English anytime in `site.config.json` or Post Master’s Website Settings |
+
+---
+
+## 🚀 Quick Setup
 
 ### 1. Create Your Repository
-Click **Use this template → Create a new repository** at the top of this page to create your own site repository.
+Click **Use this template → Create a new repository** at the top of this page.
 
 ### 2. Deploy
 Connect your new repository to **Vercel**, **Cloudflare Pages**, or **GitHub Pages**:
-- **Build command**: `npm run build`
-- **Output directory**: `dist`
-- **Node.js version**: `22.12+`
+
+| Setting | Value |
+| --- | --- |
+| **Build command** | `npm run build` |
+| **Output directory** | `dist` |
+| **Node.js version** | `22.12+` |
 
 ### 3. Connect Post Master in Obsidian
-Install [Post Master](https://github.com/weichen-ink/post-master) in Obsidian and enter your GitHub repository details and access token. From there you can:
-- Customize your site title, URL, navigation, social links, and footer directly in **Website settings**;
-- Publish individual notes or batch-sync your vault—every push automatically triggers a fresh site build.
+Install [Post Master](https://github.com/weichen-ink/post-master) in Obsidian and enter your repository details and token. From there you can:
+- Edit your site title, URL, navigation, social links, and footer visually in **Website settings**;
+- Publish individual notes or batch-sync your vault—every push automatically triggers a fresh build.
 
-### Local Preview (Optional)
+### 💻 Local Preview (Optional)
 ```bash
 npm install
 npm run dev
 ```
 
-> Full customization guides and component docs are coming soon.
+> 💡 Full customization guides and component documentation are coming soon.
 
 ---
 
-## Links
+## 🔗 Links
 
 - Companion Obsidian plugin: [post-master](https://github.com/weichen-ink/post-master)
 - Feedback & bug reports: [GitHub Issues](https://github.com/weichen-ink/post-master-template/issues)

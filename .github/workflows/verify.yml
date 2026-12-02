@@ -42,12 +42,14 @@ jobs:
         env:
           BASE_PATH: ${{ matrix.base }}
         run: |
+          set -x
           test -s dist/index.html
           test -s dist/rss.xml
           test -s dist/pagefind/pagefind.js
+          grep -Eq '<link[^>]*[[:space:]]rel=("icon"|icon)([[:space:]]|>)' dist/index.html
           if [ "$BASE_PATH" = /garden ]; then
             test -s dist/posts/index.html
-            grep -Fq /garden/favicon.svg dist/index.html
+            grep -Fq "$BASE_PATH/_astro/" dist/index.html
           else
             test -s dist/posts.html
           fi

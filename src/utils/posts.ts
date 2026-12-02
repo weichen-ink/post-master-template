@@ -266,14 +266,12 @@ export function extractFirstImageFromMarkdown(body?: string): string | undefined
  * @param slug 文章的 slug (用于生成确定性哈希)
  * @param body 文章 Markdown 正文内容（用于提取第一张图）
  */
-export function resolveCover(
+export function resolveExplicitCover(
     cover: ImageMetadata | string | undefined | null,
-    slug: string = '',
     body?: string
-): ImageMetadata | string {
+): ImageMetadata | string | undefined {
     // 1. 如果显式指定了封面，优先使用它
     if (cover) {
-        // 如果是 Astro 自动处理的图片对象 (含有 src 属性)，直接返回对象以便 <Image /> 组件使用
         if (typeof cover === 'object' && 'src' in cover) {
             return cover as ImageMetadata;
         }
@@ -302,6 +300,17 @@ export function resolveCover(
             }
         }
     }
+
+    return undefined;
+}
+
+export function resolveCover(
+    cover: ImageMetadata | string | undefined | null,
+    slug: string = '',
+    body?: string
+): ImageMetadata | string {
+    const explicit = resolveExplicitCover(cover, body);
+    if (explicit) return explicit;
 
     // 3. 如果文章内没有图片，回退到系统原有的确定性随机默认图
     if (!slug) {

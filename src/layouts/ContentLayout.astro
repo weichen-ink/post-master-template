@@ -17,6 +17,7 @@ import {
     getPostExcerpt,
     getPostCategories,
     resolveCover,
+    resolveExplicitCover,
     getAllPosts,
     type AnyContentEntry,
 } from "../utils/posts";
@@ -102,19 +103,26 @@ const showArtalkStats =
 
 const entrySlug = getEntrySlug(content);
 
+const explicitCover =
+    isArticleLike && "cover" in content.data
+        ? resolveExplicitCover(content.data.cover, content.body)
+        : undefined;
+
 const cover =
     isArticleLike && "cover" in content.data
-        ? resolveCover(
+        ? explicitCover ?? resolveCover(
             content.data.cover,
             entrySlug,
             content.body
         )
         : undefined;
 
-const ogImage = cover
-    ? typeof cover === "string"
-        ? cover
-        : cover.src
+// 文章页 OG 图优先级：文章 cover / 正文首图 -> 站点配置的 branding.ogImage -> 默认封面 -> 头像
+const ogCandidate = explicitCover ?? (siteConfig.branding.ogImage || cover);
+const ogImage = ogCandidate
+    ? typeof ogCandidate === "string"
+        ? ogCandidate
+        : ogCandidate.src
     : undefined;
 // pageKey 约定：裸解码路径（如 /posts/中文slug、/books/中文slug、/about）。
 // build.format: 'file' 下构建期 pathname 带 .html 且非 ASCII 被百分号编码，须先规范化

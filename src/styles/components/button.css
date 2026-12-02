@@ -128,4 +128,17 @@
     color: var(--color-text);
 }
 
+/* Custom Hex Color */
+.directive-button.directive-button--custom {
+    background: color-mix(in srgb, var(--pm-btn-color, #10b981) 14%, transparent);
+    color: var(--pm-btn-color, #10b981);
+    border-color: color-mix(in srgb, var(--pm-btn-color, #10b981) 36%, transparent);
+}
+
+.directive-button.directive-button--custom:hover {
+    background: color-mix(in srgb, var(--pm-btn-color, #10b981) 22%, transparent);
+    border-color: color-mix(in srgb, var(--pm-btn-color, #10b981) 52%, transparent);
+    color: var(--pm-btn-color, #10b981);
+}
+
 }

@@ -1,7 +1,7 @@
 {
   "name": "post-master-template",
   "type": "module",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "面向 Obsidian 写作者的数字花园与个人博客开源站点模板，原生支持双链图谱、书架与 Shortcode 排版，配套 Post Master 插件一键发布。",
   "license": "MIT",
   "scripts": {

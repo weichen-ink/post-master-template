@@ -235,15 +235,18 @@ function handleButton(node) {
 
     const href = sanitizeSafeUrl(attributes.href || '#');
     const text = attributes.text || '按钮';
-    const rawStyle = String(attributes.style || 'green').toLowerCase();
+    const rawStyle = String(attributes.style || 'green').trim();
+    const lowerStyle = rawStyle.toLowerCase();
     const allowedStyles = new Set(['primary', 'secondary', 'green', 'blue', 'orange', 'purple', 'gray']);
-    const style = allowedStyles.has(rawStyle) ? rawStyle : 'green';
+    const isCustomHex = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i.test(rawStyle);
+    const style = allowedStyles.has(lowerStyle) ? lowerStyle : isCustomHex ? 'custom' : 'green';
 
     data.hName = 'a';
     data.hProperties = {
         href,
         class: `directive-button directive-button--${style}`,
-        role: 'button'
+        role: 'button',
+        ...(isCustomHex ? { style: `--pm-btn-color: ${rawStyle}` } : {})
     };
 
     // 强制设置子节点为文本

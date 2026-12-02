@@ -31,7 +31,7 @@ interface Props {
 const {
   title,
   description = siteConfig.description,
-  image = siteConfig.branding.avatar, // 默认使用头像作为 OG 图片
+  image = siteConfig.branding.ogImage || siteConfig.branding.avatar, // 优先使用站点配置的 OG 图，否则回退头像
   articleDate,
   preloadImage = [],
 } = Astro.props;
@@ -49,7 +49,9 @@ const imageSrc =
 const normalizePathname = (pathname: string) =>
   pathname.replace(/\/index\.html$/, "").replace(/\.html$/, "") || "/";
 const canonicalURL = new URL(normalizePathname(Astro.url.pathname), Astro.site);
-const ogImageURL = new URL(sitePath(imageSrc), Astro.site);
+const ogImageURL = /^https?:\/\//i.test(imageSrc)
+  ? new URL(imageSrc)
+  : new URL(sitePath(imageSrc), Astro.site);
 
 // 卡片阅读/评论数的客户端 SWR 刷新所需的 Artalk 地址
 const _comments = siteConfig.integrations?.comments;

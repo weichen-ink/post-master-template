@@ -35,6 +35,7 @@ export interface SiteConfig {
         avatar: string;
         logo: string;
         favicon: string;
+        ogImage: string;
         heroArt: string;
         defaultCover: string;
     };
@@ -108,6 +109,7 @@ export const siteConfig: SiteConfig = {
         avatar: raw.branding?.avatar ?? '/src/assets/avatar.jpg',
         logo: raw.branding?.logo ?? '',
         favicon: raw.branding?.favicon?.trim() ?? '',
+        ogImage: raw.branding?.ogImage?.trim() ?? '',
         heroArt: raw.branding?.heroArt ?? '/src/assets/ink_avatar.png',
         defaultCover: raw.branding?.defaultCover ?? '/src/assets/default-covers',
     },

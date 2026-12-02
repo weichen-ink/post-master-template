@@ -139,10 +139,12 @@ const coverAspectStyle = `aspect-ratio: ${coverWidth} / ${coverHeight};`;
 
       {showArtalkStats && (
         <div class="book-meta-card__footer-right">
-          <span class="book-meta-card__meta-item is-stat is-hidden" data-post-pv-wrap aria-label={ui("访问量", "Views")}>
-            <MetaIcon name="eye" />
-            <span data-post-pv-count></span>
-          </span>
+          {commentsConfig.showPageViews && (
+            <span class="book-meta-card__meta-item is-stat is-hidden" data-post-pv-wrap aria-label={ui("访问量", "Views")}>
+              <MetaIcon name="eye" />
+              <span data-post-pv-count></span>
+            </span>
+          )}
           <span class="book-meta-card__meta-item is-stat is-hidden" data-post-comment-wrap aria-label={ui("评论数", "Comments")}>
             <MetaIcon name="comment" />
             <span data-post-comment-count></span>

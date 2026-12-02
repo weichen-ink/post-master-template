@@ -129,7 +129,7 @@ if (footer.policeBeian) {
                 const countEl = document.querySelector("[data-site-pv-count]");
                 if (!wrapper || !countEl || wrapper.dataset.loaded === "true") return;
 
-                const url = new URL("/api/v2/stats/site_pv", artalkServer);
+                const url = new URL("api/v2/stats/site_pv", artalkServer.endsWith("/") ? artalkServer : artalkServer + "/");
                 url.searchParams.set("site_name", artalkSite);
 
                 fetch(url.toString(), { credentials: "omit" })

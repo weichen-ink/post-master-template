@@ -59,12 +59,12 @@ async function build(): Promise<Map<string, PostStat>> {
 
     try {
         const [pv, comments] = await Promise.all([
-            fetchStatType(cfg.server, cfg.site, 'page_pv', keys),
+            cfg.showPageViews ? fetchStatType(cfg.server, cfg.site, 'page_pv', keys) : undefined,
             fetchStatType(cfg.server, cfg.site, 'page_comment', keys),
         ]);
         for (const key of keys) {
             map.set(key, {
-                pv: Number(pv[key]) || 0,
+                pv: Number(pv?.[key]) || 0,
                 comments: Number(comments[key]) || 0,
             });
         }

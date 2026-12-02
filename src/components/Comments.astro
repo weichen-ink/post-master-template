@@ -135,7 +135,7 @@ if (!commentsConfig?.enabled || commentsConfig.provider !== "artalk") {
                 site: commentsConfig.site, // 站点名称
                 darkMode: document.documentElement.classList.contains("dark"), // 初始化暗色模式
                 locale: siteLocale,
-                pvEl: "[data-post-pv-count]",
+                pvEl: commentsConfig.showPageViews ? "[data-post-pv-count]" : undefined,
                 countEl: "[data-post-comment-count]",
             });
 

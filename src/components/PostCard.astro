@@ -20,6 +20,7 @@ import {
     resolveCover,
 } from "../utils/posts";
 import { isImageMetadata } from "../utils/image";
+import { siteConfig } from "../site.config";
 import { getPostStats, hotnessScore, formatCount } from "../utils/post-stats";
 import MetaIcon from "./MetaIcon.astro";
 
@@ -103,10 +104,12 @@ const dateLabel = dateISO?.slice(5).replace(/-/g, ".");
                         <span>{dateLabel}</span>
                     </time>
                 )}
-                <span class="home-card__stat" data-stat="pv" hidden={stat.pv === 0}>
-                    <MetaIcon name="eye" />
-                    <span data-stat-count>{formatCount(stat.pv)}</span>
-                </span>
+                {siteConfig.integrations.comments.showPageViews && (
+                    <span class="home-card__stat" data-stat="pv" hidden={stat.pv === 0}>
+                        <MetaIcon name="eye" />
+                        <span data-stat-count>{formatCount(stat.pv)}</span>
+                    </span>
+                )}
                 <span class="home-card__stat" data-stat="comment" hidden={stat.comments === 0}>
                     <MetaIcon name="comment" />
                     <span data-stat-count>{formatCount(stat.comments)}</span>

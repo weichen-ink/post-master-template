@@ -56,7 +56,7 @@ export interface ForceGraphInstance {
   backgroundColor(): string;
   width(w: number): ForceGraphInstance;
   height(h: number): ForceGraphInstance;
-  nodeLabel(fn: (node: any) => string | null): ForceGraphInstance;
+  nodeLabel(fn: (node: GraphNode) => string | null): ForceGraphInstance;
   nodeRelSize(size: number): ForceGraphInstance;
   nodeVal(fn: (node: any) => number): ForceGraphInstance;
   onRenderFramePost(fn: (ctx: CanvasRenderingContext2D, globalScale: number) => void): ForceGraphInstance;

@@ -7,6 +7,7 @@
 
 import type { GraphData, GraphNode, GraphTheme, GraphState, ForceGraphInstance, GraphMode } from './types';
 import { GraphRenderer } from './GraphRenderer';
+import { GraphLabelLayout } from './GraphLabelLayout';
 
 export class GraphManager {
   private static instance: GraphManager;
@@ -122,8 +123,8 @@ export class GraphManager {
     const nodeCount = clonedData.nodes.length;
 
     // Actual canvas dimensions (with safe fallbacks)
-    const cWidth = container.clientWidth || (isMini ? 800 : 1100);
-    const cHeight = container.clientHeight || (isMini ? 256 : 750);
+    let cWidth = container.clientWidth || (isMini ? 800 : 1100);
+    let cHeight = container.clientHeight || (isMini ? 256 : 750);
     let baseLinkDist: number;
     let chargeStrength: number;
     let optimalZoom: number;
@@ -163,6 +164,10 @@ export class GraphManager {
       comfortRadius = Math.min(cWidth, cHeight) * 0.45 / optimalZoom;
     }
 
+    const verticalPair = isMini && nodeCount === 2 && clonedData.nodes.some(node => node.id === currentPath);
+    const pairDistance = () => Math.min(76, cHeight * 0.3, cWidth * 0.3) / optimalZoom;
+    const pairY = (id: string) => id === currentPath ? 0 : pairDistance();
+
     const isolatedPositions = new Map<string, { x: number; y: number }>();
     if (!isLocal) {
       const isolated = clonedData.nodes.filter(node => !this.adjacencyList.get(node.id)?.size);
@@ -183,7 +188,12 @@ export class GraphManager {
 
     // Natural diagonal & horizontal initial spread:
     // Tailored to widescreen canvas aspect ratio (prevents vertical clumping).
-    if (isLocal && clonedData.nodes.length > 0) {
+    if (verticalPair) {
+      for (const node of clonedData.nodes) {
+        node.x = (Math.random() - 0.5) * 8 / optimalZoom;
+        node.y = pairY(node.id) * 0.85 + (Math.random() - 0.5) * 6 / optimalZoom;
+      }
+    } else if (isLocal && clonedData.nodes.length > 0) {
       const centerNode = clonedData.nodes.find(n => n.id === currentPath);
       const neighborNodes = clonedData.nodes.filter(n => n.id !== currentPath);
 
@@ -236,6 +246,7 @@ export class GraphManager {
       neighbors: new Set()
     };
 
+    const modalLabels = isMini ? undefined : new GraphLabelLayout();
     container.innerHTML = '';
     const graph = this.ForceGraphLib()(container)
       .graphData(clonedData)
@@ -251,7 +262,7 @@ export class GraphManager {
       .nodeVal(() => 1)
       .onRenderFramePost((ctx: CanvasRenderingContext2D, globalScale: number) => {
         if (this.currentTheme) {
-          GraphRenderer.renderLabels(ctx, globalScale, this.currentTheme, state, clonedData, isMini, currentPath, mode);
+          GraphRenderer.renderLabels(ctx, globalScale, this.currentTheme, state, clonedData, isMini, currentPath, mode, modalLabels);
         }
       })
       .nodeCanvasObject((node: GraphNode, ctx: CanvasRenderingContext2D, globalScale: number) => {
@@ -260,7 +271,7 @@ export class GraphManager {
         }
       })
       .nodePointerAreaPaint((node: GraphNode, color: string, ctx: CanvasRenderingContext2D, globalScale: number) => {
-        GraphRenderer.paintPointerArea(node, color, ctx, globalScale, node.id === currentPath, isMini);
+        GraphRenderer.paintPointerArea(node, color, ctx, globalScale, node.id === currentPath, isMini, modalLabels);
       })
       .linkColor((link: any) => this.currentTheme ? GraphRenderer.getLinkColor(link, this.currentTheme, state) : '#ccc')
       .linkWidth((link: any) => GraphRenderer.getLinkWidth(link, state, isMini))
@@ -295,11 +306,13 @@ export class GraphManager {
     graph.d3Force('center', null);
     if (this.d3Forces?.forceX && this.d3Forces?.forceY) {
       const strength = (node: GraphNode) => {
-        if (isLocal) return node.id === currentPath ? 0.5 : 0.02;
+        if (isLocal) return node.id === currentPath ? 0.5 : (verticalPair ? 0.28 : 0.02);
         return isolatedPositions.has(node.id) ? 0.55 : 0.05;
       };
       graph.d3Force('x', this.d3Forces.forceX((node: GraphNode) => isolatedPositions.get(node.id)?.x ?? 0).strength(strength));
-      graph.d3Force('y', this.d3Forces.forceY((node: GraphNode) => isolatedPositions.get(node.id)?.y ?? 0).strength(strength));
+      graph.d3Force('y', this.d3Forces.forceY((node: GraphNode) =>
+        verticalPair ? pairY(node.id) : (isolatedPositions.get(node.id)?.y ?? 0)
+      ).strength(strength));
     }
 
     // 2. Many-Body Repulsion: comfortable, generous spread without flying apart
@@ -315,6 +328,7 @@ export class GraphManager {
     const linkForce = graph.d3Force('link');
     if (linkForce) {
       linkForce.distance((link: any) => {
+        if (verticalPair) return pairDistance();
         if (isLocal) {
           const sLen = (link.source?.name || '').length;
           const tLen = (link.target?.name || '').length;
@@ -337,8 +351,8 @@ export class GraphManager {
     }
 
     // 5. Elastic Bounding Barrier: softly prevents nodes from drifting too close to borders
-    const centerLimitX = Math.min(52, cWidth * 0.10 / optimalZoom);
-    const centerLimitY = Math.min(38, cHeight * 0.10 / optimalZoom);
+    const centerLimitX = Math.min(verticalPair ? 8 / optimalZoom : 52, cWidth * 0.10 / optimalZoom);
+    const centerLimitY = Math.min(verticalPair ? 8 / optimalZoom : 38, cHeight * 0.10 / optimalZoom);
     // Ease in the initial impulses with a small spread in timings across nodes.
     const openingTicks = clonedData.nodes.map(() => 24 + Math.random() * 10);
     let tick = 0;
@@ -382,9 +396,17 @@ export class GraphManager {
           const w = entry.contentRect.width;
           const h = entry.contentRect.height;
           if (w > 0 && h > 0) {
+            const pairResized = verticalPair && (w !== cWidth || h !== cHeight);
+            cWidth = w;
+            cHeight = h;
             graph.width(w);
             graph.height(h);
             graph.centerAt(0, 0);
+            if (pairResized) {
+              graph.d3Force('y')?.y((node: GraphNode) => pairY(node.id));
+              linkForce?.distance(pairDistance);
+              graph.d3ReheatSimulation();
+            }
           }
         }
       });

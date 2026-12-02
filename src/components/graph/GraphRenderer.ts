@@ -6,6 +6,7 @@
  */
 
 import type { GraphNode, GraphData, GraphTheme, GraphState, GraphLink, GraphMode } from './types';
+import type { GraphLabelLayout } from './GraphLabelLayout';
 
 const HOVER_OPACITY = 0.35;
 const FONT_FAMILY = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -83,7 +84,8 @@ export class GraphRenderer {
     ctx: CanvasRenderingContext2D,
     globalScale: number,
     isCurrentPage: boolean = false,
-    isMini: boolean = false
+    isMini: boolean = false,
+    modalLabels?: GraphLabelLayout
   ) {
     if (node.x === undefined || node.y === undefined) return;
 
@@ -96,6 +98,17 @@ export class GraphRenderer {
     ctx.beginPath();
     ctx.arc(node.x, node.y, r + 6 / scale, 0, 2 * Math.PI, false);
     ctx.fill();
+
+    if (modalLabels) {
+      const label = modalLabels.get(node, globalScale, ctx);
+      if (label) {
+        const { left, top, right, bottom } = label.rect;
+        const padding = 2 / scale;
+        ctx.fillRect(left - padding, top - padding, right - left + padding * 2, bottom - top + padding * 2);
+      }
+      ctx.restore();
+      return;
+    }
 
     // 2. Text label hit area + connecting bridge
     if (node.name) {
@@ -207,7 +220,8 @@ export class GraphRenderer {
     graphData: GraphData, 
     isMini: boolean,
     currentPath: string,
-    mode?: GraphMode
+    mode?: GraphMode,
+    modalLabels?: GraphLabelLayout
   ) {
     const scale = Math.max(globalScale, 0.2);
     const fontSize = BASE_FONT_SIZE / scale;
@@ -215,6 +229,7 @@ export class GraphRenderer {
     
     const backgroundNodes: GraphNode[] = [];
     const contextNodes: GraphNode[] = [];
+    const labelCandidates: GraphNode[] = [];
     let hoveredNodeObj: GraphNode | null = null;
 
     const hasAnyHover = !!(state.hoveredNode || state.hoveredLink);
@@ -239,6 +254,7 @@ export class GraphRenderer {
       }
 
       if (!shouldShow) return;
+      if (modalLabels) labelCandidates.push(node);
 
       if (isHovered) {
         hoveredNodeObj = node;
@@ -249,6 +265,27 @@ export class GraphRenderer {
       }
     });
 
+    if (modalLabels) {
+      modalLabels.update(ctx, globalScale, graphData.nodes, labelCandidates, currentPath, FONT_FAMILY, fontSize);
+    }
+
+    const drawLabel = (node: GraphNode) => {
+      if (modalLabels) {
+        const label = modalLabels.get(node, globalScale, ctx);
+        if (!label) return;
+        ctx.textAlign = label.align;
+        const lineHeight = (label.rect.bottom - label.rect.top) / label.lines.length;
+        for (const [index, line] of label.lines.entries()) {
+          ctx.fillText(line, label.x, label.rect.top + lineHeight * (index + 0.5));
+        }
+        return;
+      }
+
+      const { labelX, labelY, align } = GraphRenderer.getLabelLayout(node, globalScale, node.id === currentPath, isMini);
+      ctx.textAlign = align;
+      ctx.fillText(node.name, labelX, labelY);
+    };
+
     // Layer 1: Background nodes (dimmed when something is hovered)
     ctx.save();
     ctx.globalAlpha = hasAnyHover ? 0.38 : 0.85;
@@ -258,10 +295,7 @@ export class GraphRenderer {
     ctx.shadowBlur = 4;
 
     for (const node of backgroundNodes) {
-      const isCurrentPage = node.id === currentPath;
-      const { labelX, labelY, align } = GraphRenderer.getLabelLayout(node, globalScale, isCurrentPage, isMini);
-      ctx.textAlign = align;
-      ctx.fillText(node.name, labelX, labelY);
+      drawLabel(node);
     }
     ctx.restore();
 
@@ -294,13 +328,11 @@ export class GraphRenderer {
       }
 
       ctx.globalAlpha = alpha;
-      const { fontSize, labelX, labelY, align } = GraphRenderer.getLabelLayout(node, globalScale, isCurrentPage, isMini);
       ctx.font = `${isHighlighted ? '600 ' : ''}${fontSize}px ${FONT_FAMILY}`;
       ctx.fillStyle = isHighlighted ? theme.text : theme.nodeDefault;
       ctx.shadowColor = isMini ? theme.bg : theme.modalBg;
       ctx.shadowBlur = isHighlighted ? 6 : 3;
-      ctx.textAlign = align;
-      ctx.fillText(node.name, labelX, labelY);
+      drawLabel(node);
     }
     ctx.restore();
 
@@ -309,7 +341,7 @@ export class GraphRenderer {
       const node: GraphNode = hoveredNodeObj;
       const isCurrentPage = node.id === currentPath;
       const scale = Math.max(globalScale, 0.2);
-      const { fontSize, r, labelX, labelY, align } = GraphRenderer.getLabelLayout(node, scale, isCurrentPage, isMini);
+      const { r } = GraphRenderer.getLabelLayout(node, scale, isCurrentPage, isMini);
 
       // Re-render hovered dot on top
       ctx.save();
@@ -350,8 +382,7 @@ export class GraphRenderer {
       ctx.fillStyle = theme.text;
       ctx.shadowColor = isMini ? theme.bg : theme.modalBg;
       ctx.shadowBlur = 8;
-      ctx.textAlign = align;
-      ctx.fillText(node.name, labelX, labelY);
+      drawLabel(node);
       ctx.restore();
     }
   }

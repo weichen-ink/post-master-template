@@ -171,7 +171,14 @@ const { currentPath } = Astro.props;
       document.body.style.overflow = 'hidden';
       
       const title = this.querySelector('.graph-modal-title');
-      if (title) title.textContent = mode === 'local' ? ui('当前文章关系图', 'Current note graph') : ui('全站内容关系图', 'Site graph');
+      if (title) {
+        title.textContent = mode === 'local' ? ui('当前文章关系图', 'Current note graph') : ui('全站内容关系图', 'Site graph');
+        const icon = this.querySelector('.btn-' + mode + '-graph svg')?.cloneNode(true) as SVGElement | undefined;
+        if (icon) {
+          icon.setAttribute('aria-hidden', 'true');
+          title.prepend(icon);
+        }
+      }
       
       const container = this.querySelector('.modal-graph-container') as HTMLElement;
       if (container) {
@@ -242,7 +249,8 @@ const { currentPath } = Astro.props;
   .graph-modal::backdrop { background: var(--color-modal-backdrop); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
   .graph-modal-content { display: flex; flex-direction: column; height: 100%; width: 100%; }
   .graph-modal-header { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.5rem; border-bottom: 1px solid var(--color-border); flex-shrink: 0; }
-  .graph-modal-header h3 { margin: 0; font-size: var(--text-base); font-weight: 600; color: var(--color-text); }
+  .graph-modal-title { display: flex; align-items: center; gap: 0.5rem; margin: 0; font-size: var(--text-base); font-weight: 600; color: var(--color-text); }
+  .graph-modal-title svg { flex: none; color: var(--color-text-muted); }
   .modal-graph-container { flex-grow: 1; width: 100%; overflow: hidden; }
   .graph-loading-placeholder { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--color-text-muted); font-size: 0.9rem; }
 </style>

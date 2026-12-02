@@ -110,6 +110,7 @@
         max-width: 100%;
         object-fit: contain;
         object-position: left center;
+        transform: translateY(4px);
     }
 
     .dark .topbar__logo {

@@ -105,6 +105,9 @@ const heroArtAsset = configuredHeroArt || inkAvatar;
                             aria-label={s.name}
                         >
                             <SocialIcon icon={s.id} />
+                            {s.name && (
+                                <span class="home-intro__social-tooltip" aria-hidden="true">{s.name}</span>
+                            )}
                         </a>
                     ))}
                 </div>

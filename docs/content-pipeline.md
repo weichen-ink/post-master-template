@@ -243,9 +243,11 @@ Markdown 编译配置在 [astro.config.mjs](../astro.config.mjs)。
 默认触发策略：
 
 - `predev` 跑 `prepare-content-data && media`
-- `prebuild` 跑 `prepare-content-data && youtube && media`（CI 构建再追加图片水印）
+- `prebuild` 运行 `prepare-data && media`，先生成图谱，再刷新书签和视频封面，Astro 随后准备水印副本
 
-这样开发态不会被远程刷新拖慢，而生产构建仍能确保本地 YouTube 封面缓存与本地媒体到位，避免回退到远程源站影响 LCP。
+开发服务器默认只生成本地数据。生产构建会尝试把书签和视频封面缓存到本地，第三方资源下载失败时继续构建并使用各组件的降级样式。
+
+生产构建用 `astro build --force` 重新解析文章。书签元数据和视频封面可以在 Markdown 正文没有变化时更新，重新解析后才会写入页面。
 
 ### 6.1 共享内容扫描层
 
@@ -277,10 +279,13 @@ Markdown 编译配置在 [astro.config.mjs](../astro.config.mjs)。
 
 ### 6.4 远程缓存
 
+站点可以把 `src/data/bookmarks.json` 和对应的 `public/images/bookmarks/`、`public/images/youtube/`、`public/images/bilibili/` 一起提交到站点仓库。新部署会从这份快照开始，构建时再补抓缺失资源。可用 `npm run prepare-remote-data` 更新快照。
+
 #### `update-bookmarks.ts`
 
 - 抓取书签标题、描述、站点名、封面、favicon
 - 输出到 `src/data/bookmarks.json`
+- 页面或图片请求失败时保留仍然存在的上次成功缓存。部分图片下载失败的条目会在后续构建重试。
 
 #### `update-youtube.ts`
 

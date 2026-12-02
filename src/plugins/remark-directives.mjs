@@ -539,9 +539,12 @@ function handleBookmark(node, currentFileDir) {
         const cached = cache[url].data;
         metadata.title = cached.title || metadata.title;
         metadata.description = cached.description || '';
-        metadata.image = cached.localImage || cached.image || '';
+        const existingLocal = (file) => file && fs.existsSync(path.join('public', file));
+        metadata.image = existingLocal(cached.localImage) ? cached.localImage : cached.image || '';
         // 优先本地 favicon → 远程 favicon → Google 代理
-        metadata.favicon = cached.localFavicon || cached.favicon || `https://www.google.com/s2/favicons?domain=${metadata.siteName}&sz=64`;
+        metadata.favicon = existingLocal(cached.localFavicon)
+            ? cached.localFavicon
+            : cached.favicon || `https://www.google.com/s2/favicons?domain=${metadata.siteName}&sz=64`;
         metadata.siteName = cached.siteName || metadata.siteName;
     } else {
         console.warn(`[remark-directives] ❌ Cache miss: ${url}`);

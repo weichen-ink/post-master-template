@@ -7,8 +7,6 @@ node_modules/
 
 # Derived media & build ledgers
 public/media/
-public/images/youtube/
-public/images/bilibili/
 scripts/.watermark-ledger.json
 
 # Environment & OS

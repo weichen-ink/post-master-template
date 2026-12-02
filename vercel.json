@@ -1,5 +1,6 @@
 {
   "cleanUrls": true,
+  "buildCommand": "npm run build",
   "ignoreCommand": "bash scripts/vercel-ignore-build.sh",
   "trailingSlash": false,
   "headers": [

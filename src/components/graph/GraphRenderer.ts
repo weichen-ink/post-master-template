@@ -290,7 +290,7 @@ export class GraphRenderer {
     ctx.save();
     ctx.globalAlpha = hasAnyHover ? 0.38 : 0.85;
     ctx.font = `${fontSize}px ${FONT_FAMILY}`;
-    ctx.fillStyle = theme.nodeDefault;
+    ctx.fillStyle = theme.nodeLabel;
     ctx.shadowColor = isMini ? theme.bg : theme.modalBg;
     ctx.shadowBlur = 4;
 
@@ -329,7 +329,7 @@ export class GraphRenderer {
 
       ctx.globalAlpha = alpha;
       ctx.font = `${isHighlighted ? '600 ' : ''}${fontSize}px ${FONT_FAMILY}`;
-      ctx.fillStyle = isHighlighted ? theme.text : theme.nodeDefault;
+      ctx.fillStyle = isHighlighted ? theme.text : theme.nodeLabel;
       ctx.shadowColor = isMini ? theme.bg : theme.modalBg;
       ctx.shadowBlur = isHighlighted ? 6 : 3;
       drawLabel(node);

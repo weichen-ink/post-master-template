@@ -53,10 +53,12 @@
         display: none;
     }
 
-    .topbar__menu:hover,
-    .topbar__icon:hover {
-        background: var(--color-icon-button-bg-hover);
-        color: var(--color-text);
+    @media (hover: hover) {
+        .topbar__menu:hover,
+        .topbar__icon:hover {
+            background: var(--color-icon-button-bg-hover);
+            color: var(--color-text);
+        }
     }
 
     .topbar__brand {
@@ -140,9 +142,11 @@
         white-space: nowrap;
     }
 
-    .topbar__search:hover {
-        background: transparent;
-        color: var(--color-topbar-link-active);
+    @media (min-width: 768px) and (hover: hover) {
+        .topbar__search:hover {
+            background: transparent;
+            color: var(--color-topbar-link-active);
+        }
     }
 
     .topbar__search svg {
@@ -195,28 +199,12 @@
         height: var(--toggle-size) !important;
         border: none !important;
         border-radius: var(--radius-circle, 50%) !important;
-        background-color: var(--color-icon-button-bg) !important;
-        color: var(--color-text-muted) !important;
         cursor: pointer !important;
         box-sizing: border-box !important;
         overflow: hidden !important;
         transition: background-color var(--transition-fast), color var(--transition-fast) !important;
         padding: 0 !important;
         margin: 0 !important;
-    }
-
-    button#theme-toggle.theme-toggle-switch:hover {
-        background-color: var(--color-icon-button-bg-hover) !important;
-        color: var(--color-text) !important;
-    }
-
-    /* Dark Mode Button Colors: 与顶部导航文字色保持一致（常规 + 高亮） */
-    .dark button#theme-toggle.theme-toggle-switch {
-        color: var(--color-text-secondary) !important;
-    }
-
-    .dark button#theme-toggle.theme-toggle-switch:hover {
-        color: var(--color-topbar-link-active) !important;
     }
 
     /* Remove the sliding background thumb since we are a single circle button */
@@ -365,11 +353,11 @@
             gap: 0.35rem;
         }
 
-        .topbar__search,
-        .topbar__search:hover {
+        .topbar__search {
             padding: 0;
             border-radius: var(--radius-circle);
             background: var(--color-icon-button-bg);
+            color: var(--color-text-muted);
         }
 
         .topbar__search span {

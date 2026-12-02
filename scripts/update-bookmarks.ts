@@ -28,6 +28,7 @@ interface BookmarkMetadata {
 interface CacheEntry {
     timestamp: number;
     data: BookmarkMetadata;
+    assetsPending?: true;
 }
 
 interface Cache {
@@ -45,6 +46,10 @@ const CACHE_TTL = 30 * 24 * 60 * 60 * 1000; // 30 天
 
 // 追踪抓取失败的 URL
 const failedUrls: FailedUrl[] = [];
+
+function existingAsset(file: string): string {
+    return file && fs.existsSync(path.join('public', file)) ? file : '';
+}
 
 function stripFencedCodeBlocks(markdown: string): string {
     return markdown.replace(/^(`{3,}|~{3,})[\s\S]*?^\1[ \t]*$/gm, '');
@@ -392,7 +397,12 @@ async function main() {
     let skipped = 0;
 
     for (const url of urls) {
-        if (cache[url] && (now - cache[url].timestamp) < CACHE_TTL) {
+        const entry = cache[url];
+        const assetsReady = entry && !entry.assetsPending && [
+            [entry.data.image, entry.data.localImage],
+            [entry.data.favicon, entry.data.localFavicon],
+        ].every(([remote, local]) => !remote || existingAsset(local));
+        if (entry && assetsReady && (now - entry.timestamp) < CACHE_TTL) {
             console.log(`⏩ 跳过 (缓存有效): ${url}`);
             skipped++;
             continue;
@@ -402,9 +412,20 @@ async function main() {
         const metadata = await fetchMetadata(url);
 
         if (metadata) {
+            const imageFailed = Boolean(metadata.image && !metadata.localImage);
+            const faviconFailed = Boolean(metadata.favicon && !metadata.localFavicon);
+            if (imageFailed) {
+                metadata.localImage = existingAsset(entry?.data.localImage ?? '');
+                failedUrls.push({ url, reason: 'Thumbnail download failed' });
+            }
+            if (faviconFailed) {
+                metadata.localFavicon = existingAsset(entry?.data.localFavicon ?? '');
+                failedUrls.push({ url, reason: 'Favicon download failed' });
+            }
             cache[url] = {
                 timestamp: now,
                 data: metadata,
+                ...((imageFailed || faviconFailed) ? { assetsPending: true } : {}),
             };
             console.log(`   ✅ ${metadata.title}`);
             if (metadata.localImage) {
@@ -436,7 +457,9 @@ async function main() {
         console.log(`\n🧽 移除 ${pruned} 个不再被引用的缓存条目`);
     }
 
-    fs.writeFileSync(CACHE_FILE, JSON.stringify(cache, null, 2), 'utf-8');
+    const temporaryCache = `${CACHE_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(temporaryCache, JSON.stringify(cache, null, 2) + '\n', 'utf-8');
+    fs.renameSync(temporaryCache, CACHE_FILE);
 
     console.log('\n------------------------');
     console.log(`✅ 完成: ${updated} 更新, ${skipped} 跳过`);

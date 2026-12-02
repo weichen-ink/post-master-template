@@ -36,6 +36,7 @@ export interface GraphTheme {
   accent: string;
   border: string;
   nodeDefault: string;
+  nodeLabel: string;
   linkDefault: string;
   nodeHover: string;
   linkHover: string;

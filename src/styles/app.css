@@ -45,6 +45,7 @@
         --color-accent-secondary-rgb: 219, 234, 254;
 
         --color-graph-node: #94a3b8;
+        --color-graph-label: var(--color-graph-node);
         --color-graph-link: #e2e8f0;
         --color-graph-node-hover: #2563eb;
         --color-graph-link-hover: #3b82f6;
@@ -354,6 +355,7 @@
         --color-accent-secondary-rgb: 100, 210, 255;
 
         --color-graph-node: #525b6e;
+        --color-graph-label: var(--color-text-muted);
         --color-graph-link: #222731;
         --color-graph-node-hover: #38bdf8;
         --color-graph-link-hover: #38bdf8;
@@ -503,11 +505,16 @@
 
     html {
         font-size: 16px;
+        color-scheme: light;
         scrollbar-gutter: stable;
         -webkit-text-size-adjust: 100%;
         text-size-adjust: 100%;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
+    }
+
+    html.dark {
+        color-scheme: dark;
     }
 
     @media (prefers-reduced-motion: no-preference) {

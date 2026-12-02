@@ -236,14 +236,14 @@ Markdown 渲染的详细流程见 [内容管线说明](./content-pipeline.md)。
 
 默认行为：
 
-- `predev` -> `prepare-content-data`
-- `prebuild` 运行 `prepare-content-data && media`，Astro 在生产构建时准备水印副本。
+- `predev` 运行 `prepare-content-data && media`
+- `prebuild` 运行 `prepare-data && media`，Astro 在生产构建时准备水印副本。
 
 这样做的原因是：
 
 - `graph` 是本地确定性派生数据，由统一准备链一次扫描生成
 - `bookmarks/youtube` 是外部刷新任务
-- 生产构建例外地会补跑一次 `youtube`，避免 YouTube 封面回退到远程源站，影响首屏 LCP
+- 生产构建通过 `prepare-data` 尝试刷新书签和视频封面，开发服务器可按需手动运行 `prepare-remote-data`
 
 不要再把这两类任务重新绑回同一条开发主链。
 

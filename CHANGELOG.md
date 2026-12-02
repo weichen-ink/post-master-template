@@ -1,5 +1,18 @@
 # Changelog / 更新记录
 
+## v1.0.9 · 2026-12-02
+
+- 收紧顶部导航与移动端菜单间距，保持菜单项和搜索按钮对齐。
+- 图谱节点打开时平缓起步，展开节奏略有错落，随后逐渐减速。
+- 修复旧站点升级时遗漏社交图标文件的问题。
+- 更新 Astro、Markdown 渲染器、Mermaid、image-size 和 GitHub Actions 依赖。
+
+### English summary
+
+- Tighten desktop and mobile navigation spacing and align search with the menu.
+- Ease the graph opening animation with slight variation between nodes.
+- Include the social icon catalog in template upgrades.
+
 ## v1.0.8 · 2026-12-02
 
 - 文章关系图展开更平缓，当前文章节点会回拢到画面中央。全站图谱的孤立节点分散在主图周围。

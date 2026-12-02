@@ -243,7 +243,8 @@ export class GraphManager {
       .width(cWidth)
       .height(cHeight)
       .warmupTicks(0)
-      .cooldownTicks(150)
+      .cooldownTicks(170)
+      .d3VelocityDecay(isLocal ? 0.64 : 0.55)
       .enableZoomInteraction(!isMini)
       .nodeLabel(() => null)
       .nodeRelSize(1)
@@ -292,7 +293,6 @@ export class GraphManager {
 
     // Keep the linked graph centered and pull each isolated node toward its own position.
     graph.d3Force('center', null);
-    if (isLocal) graph.d3VelocityDecay(0.64);
     if (this.d3Forces?.forceX && this.d3Forces?.forceY) {
       const strength = (node: GraphNode) => {
         if (isLocal) return node.id === currentPath ? 0.5 : 0.02;
@@ -339,23 +339,33 @@ export class GraphManager {
     // 5. Elastic Bounding Barrier: softly prevents nodes from drifting too close to borders
     const centerLimitX = Math.min(52, cWidth * 0.10 / optimalZoom);
     const centerLimitY = Math.min(38, cHeight * 0.10 / optimalZoom);
+    // Ease in the initial impulses with a small spread in timings across nodes.
+    const openingTicks = clonedData.nodes.map(() => 24 + Math.random() * 10);
+    let tick = 0;
     let simNodes: GraphNode[] = [];
     const boundingGravity = function(alpha: number) {
-      for (const node of simNodes) {
-        const { x = 0, y = 0, vx = 0, vy = 0 } = node;
+      tick++;
+      for (let index = 0; index < simNodes.length; index++) {
+        const node = simNodes[index];
+        const { x = 0, y = 0 } = node;
+        const progress = Math.min(1, tick / openingTicks[index]);
+        const easing = progress * progress * (3 - 2 * progress);
+        const speed = 0.22 + 0.78 * easing;
+        node.vx = (node.vx ?? 0) * speed;
+        node.vy = (node.vy ?? 0) * speed;
         if (isLocal && node.id === currentPath) {
           // Limit the center's next step while letting the user drag it freely.
-          if (node.fx == null) node.vx = Math.max(-centerLimitX - x, Math.min(centerLimitX - x, vx));
-          if (node.fy == null) node.vy = Math.max(-centerLimitY - y, Math.min(centerLimitY - y, vy));
+          if (node.fx == null) node.vx = Math.max(-centerLimitX - x, Math.min(centerLimitX - x, node.vx));
+          if (node.fy == null) node.vy = Math.max(-centerLimitY - y, Math.min(centerLimitY - y, node.vy));
         } else if (isMini) {
-          node.vx = vx - Math.sign(x) * Math.max(0, Math.abs(x) - safeX) * 0.012 * alpha;
-          node.vy = vy - Math.sign(y) * Math.max(0, Math.abs(y) - safeY) * 0.018 * alpha;
+          node.vx -= Math.sign(x) * Math.max(0, Math.abs(x) - safeX) * 0.012 * alpha;
+          node.vy -= Math.sign(y) * Math.max(0, Math.abs(y) - safeY) * 0.018 * alpha;
         } else {
           const distance = Math.hypot(x, y);
           if (distance <= comfortRadius) continue;
           const pull = ((distance - comfortRadius) / distance) * 0.25 * alpha;
-          node.vx = vx - x * pull;
-          node.vy = vy - y * pull;
+          node.vx -= x * pull;
+          node.vy -= y * pull;
         }
       }
     };

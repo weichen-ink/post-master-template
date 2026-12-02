@@ -1,5 +1,19 @@
 # Changelog / 更新记录
 
+## v1.0.8 · 2026-12-02
+
+- 文章关系图展开更平缓，当前文章节点会回拢到画面中央。全站图谱的孤立节点分散在主图周围。
+- Artalk 页脚访问量兼容数字和对象两种响应格式，并支持带路径前缀的 Artalk 服务。关闭文章阅读数时，文章页和列表卡片会隐藏阅读数。
+- 网站内置的单色社交图标与信使插件的图标下拉菜单一致。
+- Vercel 支持跳过标记为仅上传配置的构建。GitHub Pages 的产物校验兼容自定义 favicon。
+
+### English summary
+
+- Slow the initial graph animation, keep the current article near the center, and distribute isolated nodes across the site graph.
+- Fix Artalk visit totals, server subpaths, and the page-view toggle.
+- Share the social icon catalog with the Post Master plugin.
+- Support Vercel configuration-only uploads and custom favicons in GitHub Pages checks.
+
 ## v1.0.5 · 2026-12-02
 
 - **水印保护原图。** CI 和 Vercel 构建时，Astro 使用从原图生成的水印副本。支持 Markdown 和 Obsidian 图片嵌入，关闭水印后恢复使用原图。

@@ -59,6 +59,27 @@ const statsServer =
   _comments?.enabled && _comments.provider === "artalk" ? _comments.server : "";
 const statsSite =
   _comments?.enabled && _comments.provider === "artalk" ? _comments.site : "";
+const showPageViews = _comments?.enabled && _comments.showPageViews !== false;
+
+// 访客统计（仅生产构建注入，严格校验格式防注入）
+const _analytics = siteConfig.integrations?.analytics;
+const analyticsProvider = _analytics?.provider ?? "off";
+const gaId =
+  analyticsProvider === "ga" && _analytics?.gaId && /^G-[A-Z0-9]+$/i.test(_analytics.gaId)
+    ? _analytics.gaId
+    : "";
+const umamiWebsiteId =
+  analyticsProvider === "umami" && _analytics?.umamiWebsiteId && /^[a-z0-9-]{8,64}$/i.test(_analytics.umamiWebsiteId)
+    ? _analytics.umamiWebsiteId
+    : "";
+const umamiScriptUrl =
+  _analytics?.umamiScriptUrl && /^https:\/\/[^\s"'<>]+$/i.test(_analytics.umamiScriptUrl)
+    ? _analytics.umamiScriptUrl
+    : "https://cloud.umami.is/script.js";
+const cloudflareToken =
+  analyticsProvider === "cloudflare" && _analytics?.cloudflareToken && /^[a-f0-9]{16,64}$/i.test(_analytics.cloudflareToken)
+    ? _analytics.cloudflareToken
+    : "";
 
 // favicon：emoji / 图片 / 默认 public/favicon.svg
 let faviconHref = sitePath("/favicon.svg");
@@ -92,12 +113,34 @@ if (isEmojiFavicon(faviconSetting)) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <meta name="description" content={description} />
-    <meta name="author" content={siteLocale === "zh-CN" ? siteConfig.authorZh || siteConfig.author : siteConfig.author} />
+    <meta name="author" content={siteConfig.author} />
     {statsServer && statsSite && (
       <>
         <meta name="artalk-server" content={statsServer} />
         <meta name="artalk-site" content={statsSite} />
+        {showPageViews && <meta name="artalk-pv" content="1" />}
       </>
+    )}
+    {import.meta.env.PROD && gaId && (
+      <>
+        <script async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}></script>
+        <script is:inline define:vars={{ gaId }}>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', gaId);
+        </script>
+      </>
+    )}
+    {import.meta.env.PROD && umamiWebsiteId && (
+      <script defer src={umamiScriptUrl} data-website-id={umamiWebsiteId}></script>
+    )}
+    {import.meta.env.PROD && cloudflareToken && (
+      <script
+        defer
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon={JSON.stringify({ token: cloudflareToken })}
+      ></script>
     )}
     <link rel="icon" type={faviconType} href={faviconHref} />
 
@@ -205,16 +248,17 @@ if (isEmojiFavicon(faviconSetting)) {
           el.hidden = value === 0;
         };
 
+        const pvEnabled = Boolean(document.querySelector('meta[name="artalk-pv"]'));
         Promise.all([
-          fetchArtalkStat(cfg.server, cfg.site, "page_pv", keys),
+          pvEnabled ? fetchArtalkStat(cfg.server, cfg.site, "page_pv", keys) : Promise.resolve({} as Record<string, number>),
           fetchArtalkStat(cfg.server, cfg.site, "page_comment", keys),
         ])
           .then(([pv, cm]) => {
             cards.forEach((card) => {
               const k = card.getAttribute("data-pagekey") || "";
-              const v = Number(pv[k]);
+              const v = pvEnabled ? Number(pv[k]) : 0;
               const m = Number(cm[k]);
-              if (Number.isFinite(v)) setStat(card, "pv", v);
+              if (pvEnabled && Number.isFinite(v)) setStat(card, "pv", v);
               if (Number.isFinite(m)) setStat(card, "comment", m);
               const score = (Number.isFinite(v) ? v : 0) + (Number.isFinite(m) ? m : 0) * 10;
               card.setAttribute("data-score", String(score));

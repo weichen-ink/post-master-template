@@ -392,7 +392,10 @@ if (isArticleLike) {
         );
         document.addEventListener("astro:before-swap", () => observer.disconnect(), { once: true });
 
-        fetchArtalkStat(cfg.server, cfg.site, "page_pv", [pageKey]).then((m) => reveal(pvWrap, pvCount, m[pageKey]));
+        const pvEnabled = Boolean(document.querySelector('meta[name="artalk-pv"]'));
+        if (pvEnabled) {
+            fetchArtalkStat(cfg.server, cfg.site, "page_pv", [pageKey]).then((m) => reveal(pvWrap, pvCount, m[pageKey]));
+        }
         fetchArtalkStat(cfg.server, cfg.site, "page_comment", [pageKey]).then((m) =>
             reveal(commentWrap, commentCount, m[pageKey]),
         );

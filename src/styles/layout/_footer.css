@@ -61,6 +61,14 @@
         margin-top: 0.65rem;
     }
 
+    .site-footer__visits {
+        margin: 0.55rem 0 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+    }
+
     .site-footer__beian-link {
         display: inline-flex;
         align-items: center;

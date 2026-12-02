@@ -29,7 +29,6 @@ export interface SiteConfig {
     title: string;
     description: string;
     author: string;
-    authorZh: string;
     language: 'zh' | 'en';
     branding: {
         avatar: string;
@@ -51,8 +50,6 @@ export interface SiteConfig {
     };
     footer: {
         startYear: number;
-        copyrightHolder: string;
-        copyrightHolderZh: string;
         hosting: {
             name: string;
             url: string;
@@ -67,6 +64,15 @@ export interface SiteConfig {
             enabled: boolean;
             server: string;
             site: string;
+            showPageViews: boolean;
+            showSiteViews: boolean;
+        };
+        analytics: {
+            provider: 'off' | 'ga' | 'umami' | 'cloudflare';
+            gaId: string;
+            umamiWebsiteId: string;
+            umamiScriptUrl: string;
+            cloudflareToken: string;
         };
     };
     watermark: {
@@ -102,8 +108,7 @@ export const siteConfig: SiteConfig = {
     siteUrl: (raw.siteUrl || 'https://example.com').replace(/\/+$/, ''),
     title: raw.title || 'Post Master',
     description: raw.description || '基于 Obsidian 写作的数字花园与个人博客。',
-    author: raw.author?.trim() || 'Weichen',
-    authorZh: raw.authorZh?.trim() ?? (raw.author?.trim() ? '' : '微尘'),
+    author: raw.author?.trim() || (raw as { authorZh?: string }).authorZh?.trim() || 'Weichen',
     language: raw.language === 'en' ? 'en' : 'zh',
     branding: {
         avatar: raw.branding?.avatar ?? '/src/assets/avatar.jpg',
@@ -133,11 +138,9 @@ export const siteConfig: SiteConfig = {
     },
     footer: {
         startYear: Number(raw.footer?.startYear) || new Date().getFullYear(),
-        copyrightHolder: raw.footer?.copyrightHolder?.trim() || '',
-        copyrightHolderZh: raw.footer?.copyrightHolderZh?.trim() || '',
         hosting: {
-            name: raw.footer?.hosting?.name ?? '',
-            url: raw.footer?.hosting?.url ?? '',
+            name: raw.footer?.hosting?.name?.trim() ?? '',
+            url: raw.footer?.hosting?.url?.trim() ?? '',
         },
         icpBeian: raw.footer?.icpBeian ?? '',
         policeBeian: raw.footer?.policeBeian ?? '',
@@ -149,6 +152,27 @@ export const siteConfig: SiteConfig = {
             enabled: Boolean(raw.integrations?.comments?.enabled),
             server: raw.integrations?.comments?.server ?? '',
             site: raw.integrations?.comments?.site ?? '',
+            showPageViews: raw.integrations?.comments?.showPageViews !== false,
+            showSiteViews: raw.integrations?.comments?.showSiteViews !== false,
+        },
+        analytics: {
+            provider:
+                raw.integrations?.analytics?.provider === 'ga' ||
+                raw.integrations?.analytics?.provider === 'umami' ||
+                raw.integrations?.analytics?.provider === 'cloudflare' ||
+                raw.integrations?.analytics?.provider === 'off'
+                    ? raw.integrations.analytics.provider
+                    : raw.integrations?.analytics?.gaId?.trim()
+                        ? 'ga'
+                        : raw.integrations?.analytics?.umamiWebsiteId?.trim()
+                            ? 'umami'
+                            : raw.integrations?.analytics?.cloudflareToken?.trim()
+                                ? 'cloudflare'
+                                : 'off',
+            gaId: raw.integrations?.analytics?.gaId?.trim() ?? '',
+            umamiWebsiteId: raw.integrations?.analytics?.umamiWebsiteId?.trim() ?? '',
+            umamiScriptUrl: raw.integrations?.analytics?.umamiScriptUrl?.trim() ?? '',
+            cloudflareToken: raw.integrations?.analytics?.cloudflareToken?.trim() ?? '',
         },
     },
     watermark: {

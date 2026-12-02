@@ -3,7 +3,6 @@
   "title": "Post Master 数字花园",
   "description": "连接思考的生长轨迹 —— 原生兼容 Obsidian 双链、关系图谱、书架管理与可视化排版的开源数字花园。",
   "author": "Weichen",
-  "authorZh": "微尘",
   "language": "zh",
   "branding": {
     "avatar": "/src/assets/avatar.jpg",
@@ -50,8 +49,6 @@
   },
   "footer": {
     "startYear": 2026,
-    "copyrightHolder": "Weichen",
-    "copyrightHolderZh": "微尘",
     "hosting": {
       "name": "",
       "url": ""
@@ -65,7 +62,16 @@
       "provider": "artalk",
       "enabled": false,
       "server": "",
-      "site": ""
+      "site": "",
+      "showPageViews": true,
+      "showSiteViews": true
+    },
+    "analytics": {
+      "provider": "off",
+      "gaId": "",
+      "umamiWebsiteId": "",
+      "umamiScriptUrl": "",
+      "cloudflareToken": ""
     }
   },
   "watermark": {

@@ -23,7 +23,9 @@
 | 🔗 **Native Obsidian syntax** | `[[wikilinks]]`, callouts, Mermaid diagrams, footnotes, code-block copy buttons, and automatic backlinks & site graph |
 | 🧩 **8 isomorphic layout blocks** | Multi-column layouts, collapsible panels, media-with-text, grid/fluid/bento galleries, card grids, bookmark cards, buttons, and YouTube/Bilibili embeds |
 | 🔍 **Search & reading polish** | Pagefind static full-text search, PhotoSwipe image lightbox, table of contents, reading progress bar, and RSS feed |
-| 💬 **Comments & watermarking** | Optional Artalk comments and automatic watermarking for large article images—no code edits needed |
+| 💬 **Comments & view counts** | Optional Artalk comments with independent toggles for per-article view counts and footer site visits |
+| 📊 **Visitor analytics** | Built-in Google Analytics (GA4), Umami, and Cloudflare Web Analytics—just add your ID/token and scripts inject automatically in production |
+| 💧 **Image watermarking** | Optional text, image, or tiled watermarking for large article images—no code edits needed |
 | 🌍 **Bilingual interface** | Switch between Simplified Chinese and English anytime in `site.config.json` or Post Master’s Website Settings |
 
 ---

@@ -1,22 +1,20 @@
 ---
-import { siteHref, sitePath } from "../utils/site-path";
+import { sitePath } from "../utils/site-path";
 import { siteConfig } from "../site.config";
 import { siteLocale, ui } from "../i18n";
 
 const { footer } = siteConfig;
-const copyrightName = ui(
-    footer.copyrightHolderZh || siteConfig.authorZh || footer.copyrightHolder || siteConfig.author,
-    footer.copyrightHolder || siteConfig.author || footer.copyrightHolderZh || siteConfig.authorZh,
-);
 const currentYear = new Date().getFullYear();
 const years = footer.startYear < currentYear ? `${footer.startYear}–${currentYear}` : currentYear;
 const commentsConfig = siteConfig.integrations.comments;
 const showSitePv =
     commentsConfig?.enabled &&
+    commentsConfig.showSiteViews !== false &&
     commentsConfig.provider === "artalk" &&
     Boolean(commentsConfig.server && commentsConfig.site);
 
 const hasHosting = Boolean(footer.hosting?.name && footer.hosting?.url);
+const designerName = ui("微尘", "Weichen");
 
 let policeUrl = "";
 if (footer.policeBeian) {
@@ -35,14 +33,6 @@ if (footer.policeBeian) {
                     <span class="site-footer__sep" aria-hidden="true">·</span>
                     {siteConfig.title}
                 </span>
-                <span class="site-footer__group">
-                    <span class="site-footer__sep" aria-hidden="true">·</span>
-                    Made with
-                    <svg class="site-footer__heart" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M12 21S2 15 2 8.5a5.5 5.5 0 0 1 10-3.16A5.5 5.5 0 0 1 22 8.5C22 15 12 21 12 21Z" />
-                    </svg>
-                    by <a class="site-footer__author" href={siteHref("/about")}>{copyrightName}</a>
-                </span>
                 {
                     hasHosting && (
                         <span class="site-footer__group">
@@ -59,14 +49,33 @@ if (footer.policeBeian) {
                         </span>
                     )
                 }
-                {
-                    showSitePv && (
-                        <span class="site-footer__group site-footer__pv is-hidden" data-site-pv>
-                            <span class="site-footer__sep" aria-hidden="true">·</span>
-                            {ui("总访问", "Site visits")} <span class="site-footer__pv-count" data-site-pv-count></span>
-                        </span>
-                    )
-                }
+                <span class="site-footer__group">
+                    <span class="site-footer__sep" aria-hidden="true">·</span>
+                    <a
+                        href="https://github.com/weichen-ink/post-master"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="site-footer__author"
+                    >
+                        Post Master
+                    </a>
+                </span>
+                <span class="site-footer__group">
+                    <span class="site-footer__sep" aria-hidden="true">·</span>
+                    Made with
+                    <svg class="site-footer__heart" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12 21S2 15 2 8.5a5.5 5.5 0 0 1 10-3.16A5.5 5.5 0 0 1 22 8.5C22 15 12 21 12 21Z" />
+                    </svg>
+                    by{" "}
+                    <a
+                        class="site-footer__author"
+                        href="https://weichen.ink"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        {designerName}
+                    </a>
+                </span>
             </p>
             {
                 (footer.icpBeian || footer.policeBeian) && (
@@ -85,6 +94,13 @@ if (footer.policeBeian) {
                                 <span>{footer.policeBeian}</span>
                             </a>
                         )}
+                    </p>
+                )
+            }
+            {
+                showSitePv && (
+                    <p class="site-footer__visits site-footer__pv is-hidden" data-site-pv>
+                        {ui("总访问", "Site visits")} <span class="site-footer__pv-count" data-site-pv-count></span>
                     </p>
                 )
             }

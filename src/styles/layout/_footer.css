@@ -50,7 +50,13 @@
     }
 
     .site-footer__pv {
+        font-size: 0.68rem;
         font-variant-numeric: tabular-nums;
+    }
+
+    .site-footer__pv-icon {
+        flex: none;
+        opacity: 0.75;
     }
 
     .site-footer__pv.is-hidden {

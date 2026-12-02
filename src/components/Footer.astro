@@ -100,7 +100,12 @@ if (footer.policeBeian) {
             {
                 showSitePv && (
                     <p class="site-footer__visits site-footer__pv is-hidden" data-site-pv>
-                        {ui("总访问", "Site visits")} <span class="site-footer__pv-count" data-site-pv-count></span>
+                        <svg class="site-footer__pv-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z" />
+                            <circle cx="12" cy="12" r="2.5" />
+                        </svg>
+                        <span>{ui("总访问", "Site visits")}</span>
+                        <span class="site-footer__pv-count" data-site-pv-count></span>
                     </p>
                 )
             }

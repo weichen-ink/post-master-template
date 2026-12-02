@@ -75,6 +75,7 @@ export interface ForceGraphInstance {
   onNodeClick(fn: (node: any) => void): ForceGraphInstance;
   onZoom(fn: (transform: any) => void): ForceGraphInstance;
   d3Force(name: string, forceFn?: any): any;
+  d3VelocityDecay(decay: number): ForceGraphInstance;
   d3ReheatSimulation(): void;
   warmupTicks(ticks: number): ForceGraphInstance;
   cooldownTicks(ticks: number): ForceGraphInstance;

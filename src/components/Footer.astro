@@ -138,7 +138,8 @@ if (footer.policeBeian) {
                         return response.json();
                     })
                     .then((result) => {
-                        const pv = result?.data?.site_pv;
+                        const data = result?.data;
+                        const pv = typeof data === "number" ? data : data?.site_pv;
                         if (typeof pv !== "number") return;
                         countEl.textContent = pv.toLocaleString(siteLocale);
                         wrapper.classList.remove("is-hidden");

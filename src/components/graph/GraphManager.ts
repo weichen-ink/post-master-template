@@ -124,11 +124,6 @@ export class GraphManager {
     // Actual canvas dimensions (with safe fallbacks)
     const cWidth = container.clientWidth || (isMini ? 800 : 1100);
     const cHeight = container.clientHeight || (isMini ? 256 : 750);
-    const maxTitleLen = Math.max(...clonedData.nodes.map(n => (n.name || '').length), 10);
-
-    // =========================================================================
-    // Systematic Parameter Calculation based on Canvas Dimensions & Title Lengths
-    // =========================================================================
     let baseLinkDist: number;
     let chargeStrength: number;
     let optimalZoom: number;
@@ -137,10 +132,6 @@ export class GraphManager {
     let safeY: number;
 
     const satelliteCount = isLocal ? Math.max(0, nodeCount - 1) : nodeCount;
-    // Sparsity Multiplier: Sparse graphs (N=1 or 2) expand to breathe comfortably;
-    // dense graphs smoothly converge to prevent viewport overflow.
-    const sparsityFactor = satelliteCount <= 1 ? 1.55 : (satelliteCount <= 2 ? 1.35 : (satelliteCount <= 4 ? 1.15 : 1.0));
-
     if (mode === 'mini') {
       // 1. In-Page Card (~560px-800px x 200px-260px visible area)
       // Safe boundary ensuring titles with long names stay comfortably inside the card
@@ -167,8 +158,27 @@ export class GraphManager {
       safeX = 500;
       baseLinkDist = 42;
       chargeStrength = -110;
-      optimalZoom = Math.max(0.35, Math.min(0.70, 5.0 / Math.sqrt(nodeCount || 1)));
-      comfortRadius = 650;
+      const viewportScale = Math.min(1, Math.min(cWidth, cHeight) / 600);
+      optimalZoom = Math.max(0.35, Math.min(0.70, 5.0 / Math.sqrt(nodeCount || 1))) * viewportScale;
+      comfortRadius = Math.min(cWidth, cHeight) * 0.45 / optimalZoom;
+    }
+
+    const isolatedPositions = new Map<string, { x: number; y: number }>();
+    if (!isLocal) {
+      const isolated = clonedData.nodes.filter(node => !this.adjacencyList.get(node.id)?.size);
+      const innerRadius = isolated.length === nodeCount ? 0 : comfortRadius * 0.34;
+      const outerRadius = comfortRadius * 0.92;
+      const step = Math.PI * (3 - Math.sqrt(5));
+
+      isolated.forEach((node, index) => {
+        // Even coverage by area keeps unlinked nodes spread across the disk.
+        const areaFraction = (index + 0.5) / isolated.length;
+        const radius = Math.sqrt(innerRadius ** 2 + areaFraction * (outerRadius ** 2 - innerRadius ** 2));
+        const angle = index * step;
+        const position = { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+        isolatedPositions.set(node.id, position);
+        Object.assign(node, position);
+      });
     }
 
     // Natural diagonal & horizontal initial spread:
@@ -183,15 +193,13 @@ export class GraphManager {
         // Unpinned: allows the constellation to have organic breathing and dynamic reaction
         centerNode.fx = undefined;
         centerNode.fy = undefined;
-        (centerNode as any).vx = 0;
-        (centerNode as any).vy = 0;
+        centerNode.vx = 0;
+        centerNode.vy = 0;
       }
 
       const N = neighborNodes.length;
       if (N > 0) {
-        // Start from an inner cluster radius (40% of baseLinkDist),
-        // allowing the constellation to blossom outward with the same organic expansion as the global graph
-        const initRadius = Math.max(30, baseLinkDist * 0.40);
+        const initRadius = baseLinkDist * (N > 8 ? 0.85 : 0.62);
 
         for (let i = 0; i < N; i++) {
           let angle: number;
@@ -211,12 +219,13 @@ export class GraphManager {
             angle = baseAngle + jitter;
           }
 
-          neighborNodes[i].x = Math.cos(angle) * initRadius;
-          neighborNodes[i].y = Math.sin(angle) * initRadius;
-          // Organic tangential drift impulse: creates a graceful curving blossom arc (unified with global motion)
-          const driftSpeed = 0.5;
-          (neighborNodes[i] as any).vx = -Math.sin(angle) * driftSpeed + (Math.random() - 0.5) * 0.2;
-          (neighborNodes[i] as any).vy = Math.cos(angle) * driftSpeed + (Math.random() - 0.5) * 0.2;
+          const node = neighborNodes[i];
+          const radius = initRadius * (0.95 + Math.random() * 0.10);
+          node.x = Math.cos(angle) * radius;
+          node.y = Math.sin(angle) * radius * (isMini ? 0.75 : 0.9);
+          const driftSpeed = 0.12 + Math.random() * 0.10;
+          node.vx = -Math.sin(angle) * driftSpeed;
+          node.vy = Math.cos(angle) * driftSpeed;
         }
       }
     }
@@ -233,8 +242,8 @@ export class GraphManager {
       .backgroundColor(isMini ? 'rgba(0,0,0,0)' : this.currentTheme!.modalBg)
       .width(cWidth)
       .height(cHeight)
-      .warmupTicks(0) // 0 ticks so the blossom/unfurl expansion is fully visible and unified with global
-      .cooldownTicks(150) // Unified with global for natural floating deceleration
+      .warmupTicks(0)
+      .cooldownTicks(150)
       .enableZoomInteraction(!isMini)
       .nodeLabel(() => null)
       .nodeRelSize(1)
@@ -281,30 +290,24 @@ export class GraphManager {
     // Organic D3 Force Physics Configuration
     // ==========================================
 
-    // 1. Center & Positioning Forces:
-    // Global mode uses standard forceCenter(0, 0) across all nodes.
-    // Local mode uses soft elastic anchor forceX(0) and forceY(0):
-    // The core node is softly anchored to origin (strength 0.14) so it can breathe and respond dynamically,
-    // while satellites have gentle centering (strength 0.02) to prevent drift.
-    if (!isLocal && this.d3Forces && this.d3Forces.forceCenter) {
-      graph.d3Force('center', this.d3Forces.forceCenter(0, 0));
-      graph.d3Force('x', null);
-      graph.d3Force('y', null);
-    } else if (isLocal && this.d3Forces && this.d3Forces.forceX && this.d3Forces.forceY) {
-      graph.d3Force('center', null);
-      graph.d3Force('x', this.d3Forces.forceX(0).strength((node: any) => node.id === currentPath ? 0.14 : 0.02));
-      graph.d3Force('y', this.d3Forces.forceY(0).strength((node: any) => node.id === currentPath ? 0.14 : 0.02));
-    } else {
-      graph.d3Force('center', null);
-      graph.d3Force('x', null);
-      graph.d3Force('y', null);
+    // Keep the linked graph centered and pull each isolated node toward its own position.
+    graph.d3Force('center', null);
+    if (isLocal) graph.d3VelocityDecay(0.64);
+    if (this.d3Forces?.forceX && this.d3Forces?.forceY) {
+      const strength = (node: GraphNode) => {
+        if (isLocal) return node.id === currentPath ? 0.5 : 0.02;
+        return isolatedPositions.has(node.id) ? 0.55 : 0.05;
+      };
+      graph.d3Force('x', this.d3Forces.forceX((node: GraphNode) => isolatedPositions.get(node.id)?.x ?? 0).strength(strength));
+      graph.d3Force('y', this.d3Forces.forceY((node: GraphNode) => isolatedPositions.get(node.id)?.y ?? 0).strength(strength));
     }
 
     // 2. Many-Body Repulsion: comfortable, generous spread without flying apart
     const chargeForce = graph.d3Force('charge');
     if (chargeForce) {
+      const localCharge = chargeStrength * Math.min(1, Math.sqrt(6 / Math.max(1, satelliteCount)));
       chargeForce
-        .strength(chargeStrength)
+        .strength((node: GraphNode) => isLocal ? localCharge : (isolatedPositions.has(node.id) ? -12 : chargeStrength))
         .distanceMax(isMini ? 400 : (mode === 'local' ? 650 : 700));
     }
 
@@ -326,45 +329,38 @@ export class GraphManager {
     // 4. Collision Force: prevents nodes from overlapping.
     // Use a fixed radius per mode rather than title-length-based (title length is handled by link distance).
     if (this.d3Forces && this.d3Forces.forceCollide) {
-      const collideRadius = isMini ? 30 : (mode === 'local' ? 45 : 14);
-      graph.d3Force('collision', this.d3Forces.forceCollide(collideRadius).iterations(3));
+      const densityScale = Math.max(0.65, Math.min(1, Math.sqrt(8 / Math.max(1, satelliteCount))));
+      const collideRadius = isLocal ? (isMini ? 30 : 45) * densityScale : 14;
+      graph.d3Force('collision', this.d3Forces.forceCollide((node: GraphNode) =>
+        isolatedPositions.has(node.id) ? 7 : collideRadius
+      ).iterations(isLocal ? 2 : 3));
     }
 
     // 5. Elastic Bounding Barrier: softly prevents nodes from drifting too close to borders
-    let simNodes: any[] = [];
+    const centerLimitX = Math.min(52, cWidth * 0.10 / optimalZoom);
+    const centerLimitY = Math.min(38, cHeight * 0.10 / optimalZoom);
+    let simNodes: GraphNode[] = [];
     const boundingGravity = function(alpha: number) {
-      if (isMini) {
-        // Soft anisotropic barrier matching card boundaries
-        for (let i = 0; i < simNodes.length; i++) {
-          const n = simNodes[i];
-          if (n.id === currentPath) continue;
-          const ny = n.y || 0;
-          const nx = n.x || 0;
-          if (Math.abs(ny) > safeY) {
-            const pullY = (Math.abs(ny) - safeY) * 0.005 * alpha;
-            n.vy -= Math.sign(ny) * pullY;
-          }
-          if (Math.abs(nx) > safeX) {
-            const pullX = (Math.abs(nx) - safeX) * 0.003 * alpha;
-            n.vx -= Math.sign(nx) * pullX;
-          }
-        }
-      } else {
-        for (let i = 0; i < simNodes.length; i++) {
-          const n = simNodes[i];
-          if (n.id === currentPath) continue;
-          const dist = Math.sqrt((n.x || 0) ** 2 + (n.y || 0) ** 2);
-          if (dist > comfortRadius) {
-            // Stronger elastic pull: rapidly pulls back nodes that wander outside comfort zone
-            const pull = (dist - comfortRadius) * 0.008 * alpha;
-            n.vx -= (n.x || 0) * pull;
-            n.vy -= (n.y || 0) * pull;
-          }
+      for (const node of simNodes) {
+        const { x = 0, y = 0, vx = 0, vy = 0 } = node;
+        if (isLocal && node.id === currentPath) {
+          // Limit the center's next step while letting the user drag it freely.
+          if (node.fx == null) node.vx = Math.max(-centerLimitX - x, Math.min(centerLimitX - x, vx));
+          if (node.fy == null) node.vy = Math.max(-centerLimitY - y, Math.min(centerLimitY - y, vy));
+        } else if (isMini) {
+          node.vx = vx - Math.sign(x) * Math.max(0, Math.abs(x) - safeX) * 0.012 * alpha;
+          node.vy = vy - Math.sign(y) * Math.max(0, Math.abs(y) - safeY) * 0.018 * alpha;
+        } else {
+          const distance = Math.hypot(x, y);
+          if (distance <= comfortRadius) continue;
+          const pull = ((distance - comfortRadius) / distance) * 0.25 * alpha;
+          node.vx = vx - x * pull;
+          node.vy = vy - y * pull;
         }
       }
     };
-    boundingGravity.initialize = function(_nodes: any[]) { simNodes = _nodes; };
-    graph.d3Force('bounding', boundingGravity as any);
+    boundingGravity.initialize = (nodes: GraphNode[]) => { simNodes = nodes; };
+    graph.d3Force('bounding', boundingGravity);
 
     // Single-shot, rock-solid camera positioning: set once, NEVER recalculates or twitches
     graph.centerAt(0, 0).zoom(optimalZoom);

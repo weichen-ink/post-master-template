@@ -1,5 +1,6 @@
 {
   "cleanUrls": true,
+  "ignoreCommand": "bash scripts/vercel-ignore-build.sh",
   "trailingSlash": false,
   "headers": [
     {

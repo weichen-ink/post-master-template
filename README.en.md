@@ -47,7 +47,8 @@ Connect your new repository to **Vercel**, **Cloudflare Pages**, or **GitHub Pag
 ### 3. Connect Post Master in Obsidian
 Install [Post Master](https://github.com/weichen-ink/post-master) in Obsidian and enter your repository details and token. From there you can:
 - Edit your site title, URL, navigation, social links, and footer visually in **Website settings**;
-- Publish individual notes or batch-sync your vault—every push automatically triggers a fresh build.
+- Publish individual notes or batch-sync your vault to trigger your hosting provider’s automatic build.
+- In **Website settings → Build and deploy**, choose **Upload settings only** to commit settings and their images with `[skip ci]`. GitHub Actions skips push workflows, and Vercel skips configuration-only updates. Choose **Trigger build** when you’re ready to deploy.
 
 ### 💻 Local Preview (Optional)
 ```bash

@@ -11,11 +11,6 @@
     z-index: 1000;
   }
 
-  #search-dialog::backdrop {
-    background: var(--color-modal-backdrop);
-    backdrop-filter: blur(4px);
-  }
-
   .search-backdrop {
     position: absolute;
     inset: 0;

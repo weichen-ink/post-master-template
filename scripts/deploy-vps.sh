@@ -42,19 +42,28 @@ SSH_KEY_PATH="${SSH_KEY_PATH:-}"
 KNOWN_HOSTS_PATH="${KNOWN_HOSTS_PATH:-}"
 RSYNC_DELETE="${RSYNC_DELETE:-true}"
 RSYNC_EXTRA_ARGS="${RSYNC_EXTRA_ARGS:-}"
+RSYNC_MAX_RETRIES="${RSYNC_MAX_RETRIES:-3}"
 
 if [[ ! -d "${SOURCE_DIR}" ]]; then
   echo "Build output directory not found: ${SOURCE_DIR}" >&2
   exit 1
 fi
 
+SSH_CTL_DIR="$(mktemp -d)"
+chmod 700 "${SSH_CTL_DIR}"
+SSH_CTL_PATH="${SSH_CTL_DIR}/cm-%r@%h:%p"
+
 ssh_args=(
   ssh
   -p "${VPS_PORT}"
   -o StrictHostKeyChecking=yes
+  -o ConnectTimeout=20
   -o TCPKeepAlive=yes
   -o ServerAliveInterval=15
   -o ServerAliveCountMax=3
+  -o ControlMaster=auto
+  -o ControlPath="${SSH_CTL_PATH}"
+  -o ControlPersist=60
   -c aes128-gcm@openssh.com
 )
 
@@ -70,6 +79,36 @@ if [[ -n "${SSH_KEY_PATH}" ]]; then
     -o IdentitiesOnly=yes
   )
 fi
+
+cleanup_ssh_master() {
+  "${ssh_args[@]}" -O exit "${VPS_USER}@${VPS_HOST}" >/dev/null 2>&1 || true
+  rm -rf "${SSH_CTL_DIR}" >/dev/null 2>&1 || true
+}
+trap cleanup_ssh_master EXIT
+
+run_rsync_with_retry() {
+  local attempt=1
+  local exit_code=0
+  while (( attempt <= RSYNC_MAX_RETRIES )); do
+    if rsync "$@"; then
+      return 0
+    else
+      exit_code=$?
+    fi
+    # 仅对常见网络/SSH 握手抖动错误码重试（10/12/30/35/255）
+    if [[ "${exit_code}" != "10" && "${exit_code}" != "12" && "${exit_code}" != "30" && "${exit_code}" != "35" && "${exit_code}" != "255" ]]; then
+      return "${exit_code}"
+    fi
+    if (( attempt < RSYNC_MAX_RETRIES )); then
+      local delay=$(( attempt * 3 ))
+      echo "⚠️ rsync 传输中断 (exit ${exit_code})，${delay}s 后进行第 $((attempt + 1))/${RSYNC_MAX_RETRIES} 次重试..." >&2
+      "${ssh_args[@]}" -O exit "${VPS_USER}@${VPS_HOST}" >/dev/null 2>&1 || true
+      sleep "${delay}"
+    fi
+    (( attempt++ ))
+  done
+  return "${exit_code}"
+}
 
 REMOTE_TARGET="${VPS_USER}@${VPS_HOST}:${VPS_TARGET_DIR}"
 
@@ -102,7 +141,7 @@ if [[ -d "${SOURCE_DIR}/_astro" ]]; then
     stage1_args+=("${extra_args[@]}")
   fi
 
-  rsync "${stage1_args[@]}" \
+  run_rsync_with_retry "${stage1_args[@]}" \
     -e "${ssh_args[*]}" \
     "${SOURCE_DIR}/_astro/" \
     "${REMOTE_TARGET}/_astro/"
@@ -136,7 +175,7 @@ if [[ -n "${RSYNC_EXTRA_ARGS}" ]]; then
   stage2_args+=("${extra_args[@]}")
 fi
 
-rsync "${stage2_args[@]}" \
+run_rsync_with_retry "${stage2_args[@]}" \
   -e "${ssh_args[*]}" \
   "${SOURCE_DIR}/" \
   "${REMOTE_TARGET}/"

@@ -28,7 +28,7 @@
     "artalk": "^2.10.1",
     "astro": "^7.4.13",
     "astro-compress": "^2.4.0",
-    "force-graph": "^1.51.2",
+    "force-graph": "^1.52.1",
     "github-slugger": "^2.0.0",
     "image-size": "^2.2.0",
     "markdown-it": "^15.0.3",

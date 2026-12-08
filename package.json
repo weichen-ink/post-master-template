@@ -45,7 +45,7 @@
     "@astrojs/check": "^0.9.12",
     "@types/markdown-it": "^14.2.0",
     "@types/sanitize-html": "^2.16.2",
-    "glob": "^14.0.6",
+    "glob": "^15.0.0",
     "js-yaml": "^5.5.0",
     "pagefind": "^1.6.0",
     "tsx": "^4.21.0",
